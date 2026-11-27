@@ -1,15 +1,15 @@
-﻿using System;
-using System.IO;
-using System.Diagnostics;
-using System.ComponentModel;
-using System.Collections.Generic;
-using Nikki.Reflection.Enum;
-using Nikki.Reflection.Enum.CP;
+﻿using CoreExtensions.Conversions;
+using CoreExtensions.IO;
 using Nikki.Reflection.Abstract;
 using Nikki.Reflection.Attributes;
+using Nikki.Reflection.Enum;
+using Nikki.Reflection.Enum.CP;
 using Nikki.Support.Shared.Parts.CarParts;
-using CoreExtensions.IO;
-using CoreExtensions.Conversions;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
 
 
 
@@ -155,16 +155,16 @@ namespace Nikki.Support.Prostreet.Attributes
 		/// provided.
 		/// </summary>
 		/// <param name="bw"><see cref="BinaryWriter"/> to write with.</param>
-		/// <param name="string_dict">Dictionary of string HashCodes and their offsets.</param>
-		public override void Assemble(BinaryWriter bw, Dictionary<int, int> string_dict)
+		/// <param name="string_dict">Dictionary of strings and their offsets.</param>
+		public override void Assemble(BinaryWriter bw, Dictionary<string, int> string_dict)
 		{
 			var result1 = this.Value1Exists == eBoolean.False
 				? UInt16.MaxValue
-				: (ushort)string_dict[this.Value1.GetHashCode()];
+				: (ushort)string_dict[this.Value1 ?? String.Empty];
 			
 			var result2 = this.Value2Exists == eBoolean.False
 				? UInt16.MaxValue
-				: (ushort)string_dict[this.Value2.GetHashCode()];
+				: (ushort)string_dict[this.Value2 ?? String.Empty];
 			
 			bw.Write(this.Key);
 			bw.Write((ushort)result1);

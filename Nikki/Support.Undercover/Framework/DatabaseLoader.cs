@@ -1,11 +1,11 @@
-﻿using System;
-using System.IO;
-using System.Collections.Generic;
-using Nikki.Core;
-using Nikki.Utils;
-using Nikki.Reflection.Enum;
-using CoreExtensions.IO;
+﻿using CoreExtensions.IO;
 using CoreExtensions.Management;
+using Nikki.Core;
+using Nikki.Reflection.Enum;
+using Nikki.Utils;
+using System;
+using System.Collections.Generic;
+using System.IO;
 
 
 
@@ -28,12 +28,15 @@ namespace Nikki.Support.Undercover.Framework
 		private Block fngroups;
 		private Block materials;
 		private Block slottypes;
+		private Block histograms;
 		private Block strblocks;
 		private Block suninfos;
 		private Block tpkblocks;
 		private Block tracks;
 		private Block vectorvinyls;
 		private Block skinregiondb;
+		private Block vinylmetadata;
+		private Block eventsequence;
 
 		public DatabaseLoader(Options options, Datamap db)
 		{
@@ -48,11 +51,14 @@ namespace Nikki.Support.Undercover.Framework
 			this.suninfos = new Block(BinBlockID.SunInfos);
 			this.tracks = new Block(BinBlockID.Tracks);
 			this.fngroups = new Block(BinBlockID.FEngFiles);
+			this.histograms = new Block(BinBlockID.LangFont);
 			this.strblocks = new Block(BinBlockID.STRBlocks);
 			this.slottypes = new Block(BinBlockID.SlotTypes);
 			this.vectorvinyls = new Block(BinBlockID.VinylSystem);
 			this.caranimations = new Block(BinBlockID.CarInfoAnimHookup);
 			this.skinregiondb = new Block(BinBlockID.SkinRegionDB);
+			this.vinylmetadata = new Block(BinBlockID.VinylMetaData);
+			this.eventsequence = new Block(BinBlockID.EventSequence);
 		}
 
 		public void Invoke()
@@ -82,8 +88,6 @@ namespace Nikki.Support.Undercover.Framework
 
 			}
 			#endif
-
-			ForcedX.GCCollect();
 		}
 
 		private bool NeedsDecompression()
@@ -97,7 +101,7 @@ namespace Nikki.Support.Undercover.Framework
 
 		private void ReadFromStream()
 		{
-			using var br = new BinaryReader(File.Open(this._options.File, FileMode.Open, FileAccess.Read));
+			using var br = new EndiannessAwareBinaryReader(File.Open(this._options.File, FileMode.Open, FileAccess.Read));
 			this.Disassemble(br);
 		}
 
@@ -106,7 +110,7 @@ namespace Nikki.Support.Undercover.Framework
 			var buffer = File.ReadAllBytes(this._options.File);
 			if (compressed) buffer = Interop.Decompress(buffer);
 			using var ms = new MemoryStream(buffer);
-			using var br = new BinaryReader(ms);
+			using var br = new EndiannessAwareBinaryReader(ms);
 			this.Disassemble(br);
 		}
 
@@ -114,6 +118,7 @@ namespace Nikki.Support.Undercover.Framework
 		{
 			this.ReadBlockOffsets(br);
 
+			this._db.LoadCharset(br, this._options, this.histograms);
 			this._db.STRBlocks.Disassemble(br, this.strblocks);
 			this._db.Materials.Disassemble(br, this.materials);
 			this._db.TPKBlocks.Disassemble(br, this.tpkblocks);
@@ -126,7 +131,9 @@ namespace Nikki.Support.Undercover.Framework
 			this._db.SlotTypes.Disassemble(br, this.slottypes);
 			this._db.SlotOverrides.Disassemble(br, this.slottypes);
 			this._db.VectorVinyls.Disassemble(br, this.vectorvinyls);
-			this._db.SkinRegions.Disassemble(br, this.vectorvinyls);
+			this._db.SkinRegions.Disassemble(br, this.skinregiondb);
+			this._db.VinylMetaData.Disassemble(br, this.vinylmetadata);
+			this._db.EventSequence.Disassemble(br, this.eventsequence);
 			this.ProcessCarAnimations(br);
 		}
 
@@ -193,6 +200,10 @@ namespace Nikki.Support.Undercover.Framework
 						this.tracks.Offsets.Add(off);
 						goto default;
 
+					case BinBlockID.LangFont:
+						this.histograms.Offsets.Add(off);
+						goto default;
+
 					case BinBlockID.STRBlocks:
 						this.strblocks.Offsets.Add(off);
 						goto default;
@@ -217,6 +228,14 @@ namespace Nikki.Support.Undercover.Framework
                     case BinBlockID.SkinRegionDB: //addon vinyls
                         this.skinregiondb.Offsets.Add(off);
                         goto default;
+
+					case BinBlockID.VinylMetaData:
+						this.vinylmetadata.Offsets.Add(off);
+						goto default;
+
+					case BinBlockID.EventSequence:
+						this.eventsequence.Offsets.Add(off);
+						goto default;
 
                     default:
 						br.BaseStream.Position += size;

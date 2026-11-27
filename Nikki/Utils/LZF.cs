@@ -47,9 +47,9 @@
  * of this file under either the BSD or the GPL.
  */
 
+using CoreExtensions.Native;
 using System;
 using System.Runtime.InteropServices;
-using CoreExtensions.Native;
 
 namespace Nikki.Utils
 {
@@ -73,41 +73,33 @@ namespace Nikki.Utils
         {
             if (input == null || input.Length == 0) return new byte[0];
 
-            fixed (byte* inputPtr = input)
+            int outputCount = input.Length << 1;
+
+            while (true)
             {
 
-                int inputCount = input.Length;
-                int outputCount = input.Length << 1;
-                var output = new NativeArray<byte>(outputCount);
-                int finalCount = 0;
-                byte[] result = null;
+                var output = new byte[outputCount];
+                int finalCount;
 
-                try
+                fixed (byte* inputPtr = input)
+                fixed (byte* outputPtr = output)
                 {
 
-                    finalCount = Compress(inputPtr, inputCount, output.GetPointer(), outputCount);
-
-                    while (finalCount == 0)
-                    {
-
-                        output.Free();
-                        outputCount <<= 1;
-                        output = new NativeArray<byte>(outputCount);
-                        finalCount = Compress(inputPtr, inputCount, output.GetPointer(), outputCount);
-
-                    }
-
-                }
-                finally
-                {
-
-                    result = new byte[finalCount];
-                    if (finalCount > 0) Marshal.Copy((IntPtr)output.GetPointer(), result, 0, finalCount);
-                    output.Free();
+                    finalCount = Compress(inputPtr, input.Length, outputPtr, outputCount);
 
                 }
 
-                return result;
+                if (finalCount != 0)
+                {
+
+                    if (finalCount == outputCount) return output;
+                    var result = new byte[finalCount];
+                    Buffer.BlockCopy(output, 0, result, 0, finalCount);
+                    return result;
+
+                }
+
+                outputCount <<= 1;
 
             }
         }
@@ -246,123 +238,135 @@ namespace Nikki.Utils
             return result;
         }
 
+        // Hash table of the compressor, one per thread so textures can be compressed in parallel
+        [ThreadStatic]
+        private static int[] t_hashTable;
+
+        private static uint HashSlot(uint hval) => ((hval ^ (hval << 5)) >> (int)(((3 * 8 - HLOG)) - hval * 5)) & (HSIZE - 1);
+
         private static unsafe int Compress(byte* input, int inputLength, byte* output, int outputLength)
         {
-            var HashTable = new long[HSIZE];
+            var table = t_hashTable ??= new int[HSIZE];
+            Array.Clear(table, 0, table.Length);
 
-            long hslot;
-            uint iidx = 0;
-            uint oidx = 0;
-            long reference;
-
-            uint hval = (uint)(((input[iidx]) << 8) | input[iidx + 1]); // FRST(in_data, iidx);
-            long off;
-            int lit = 0;
-
-            while (true)
+            fixed (int* HashTable = table)
             {
 
-                if (iidx < inputLength - 2)
+                uint length = (uint)inputLength;
+                uint olength = (uint)outputLength;
+                uint iidx = 0;
+                uint oidx = 0;
+                uint hval = (uint)(((input[iidx]) << 8) | input[iidx + 1]); // FRST(in_data, iidx);
+                int lit = 0;
+
+                while (true)
                 {
-                    hval = (hval << 8) | input[iidx + 2];
-                    hslot = ((hval ^ (hval << 5)) >> (int)(((3 * 8 - HLOG)) - hval * 5) & (HSIZE - 1));
-                    reference = HashTable[hslot];
-                    HashTable[hslot] = (long)iidx;
 
-
-                    if ((off = iidx - reference - 1) < MAX_OFF
-                        && iidx + 4 < inputLength
-                        && reference > 0
-                        && input[reference + 0] == input[iidx + 0]
-                        && input[reference + 1] == input[iidx + 1]
-                        && input[reference + 2] == input[iidx + 2]
-                        )
+                    if (length >= 2 && iidx < length - 2)
                     {
-                        /* match found at *reference++ */
-                        uint len = 2;
-                        uint maxlen = (uint)inputLength - iidx - len;
-                        maxlen = maxlen > MAX_REF ? MAX_REF : maxlen;
-
-                        if (oidx + lit + 1 + 3 >= outputLength) return 0;
-
-                        do { len++; }
-                        while (len < maxlen && input[reference + len] == input[iidx + len]);
-
-                        if (lit != 0)
-                        {
-
-                            output[oidx++] = (byte)(lit - 1);
-                            lit = -lit;
-                            do { output[oidx++] = input[iidx + lit]; }
-                            while ((++lit) != 0);
-
-                        }
-
-                        len -= 2;
-                        iidx++;
-
-                        if (len < 7)
-                        {
-
-                            output[oidx++] = (byte)((off >> 8) + (len << 5));
-
-                        }
-                        else
-                        {
-
-                            output[oidx++] = (byte)((off >> 8) + (7 << 5));
-                            output[oidx++] = (byte)(len - 7);
-
-                        }
-
-                        output[oidx++] = (byte)off;
-
-                        iidx += len - 1;
-                        hval = (uint)(((input[iidx]) << 8) | input[iidx + 1]);
-
                         hval = (hval << 8) | input[iidx + 2];
-                        HashTable[((hval ^ (hval << 5)) >> (int)(((3 * 8 - HLOG)) - hval * 5) & (HSIZE - 1))] = iidx;
-                        iidx++;
+                        uint hslot = HashSlot(hval);
+                        uint reference = (uint)HashTable[hslot];
+                        HashTable[hslot] = (int)iidx;
 
-                        hval = (hval << 8) | input[iidx + 2];
-                        HashTable[((hval ^ (hval << 5)) >> (int)(((3 * 8 - HLOG)) - hval * 5) & (HSIZE - 1))] = iidx;
-                        iidx++;
-                        continue;
+                        // Signed: -1 only when iidx and reference are both 0, which reference > 0 rejects
+                        long off = (long)iidx - reference - 1;
+
+                        if (off < MAX_OFF
+                            && iidx + 4 < length
+                            && reference > 0
+                            && input[reference + 0] == input[iidx + 0]
+                            && input[reference + 1] == input[iidx + 1]
+                            && input[reference + 2] == input[iidx + 2]
+                            )
+                        {
+                            /* match found at *reference++ */
+                            uint len = 2;
+                            uint maxlen = length - iidx - len;
+                            maxlen = maxlen > MAX_REF ? MAX_REF : maxlen;
+
+                            if (oidx + lit + 1 + 3 >= olength) return 0;
+
+                            do { len++; }
+                            while (len < maxlen && input[reference + len] == input[iidx + len]);
+
+                            if (lit != 0)
+                            {
+
+                                output[oidx++] = (byte)(lit - 1);
+                                lit = -lit;
+                                do { output[oidx++] = input[iidx + lit]; }
+                                while ((++lit) != 0);
+
+                            }
+
+                            len -= 2;
+                            iidx++;
+
+                            if (len < 7)
+                            {
+
+                                output[oidx++] = (byte)((off >> 8) + (len << 5));
+
+                            }
+                            else
+                            {
+
+                                output[oidx++] = (byte)((off >> 8) + (7 << 5));
+                                output[oidx++] = (byte)(len - 7);
+
+                            }
+
+                            output[oidx++] = (byte)off;
+
+                            iidx += len - 1;
+                            hval = (uint)(((input[iidx]) << 8) | input[iidx + 1]);
+
+                            hval = (hval << 8) | input[iidx + 2];
+                            HashTable[HashSlot(hval)] = (int)iidx;
+                            iidx++;
+
+                            hval = (hval << 8) | input[iidx + 2];
+                            HashTable[HashSlot(hval)] = (int)iidx;
+                            iidx++;
+                            continue;
+                        }
                     }
+                    else if (iidx == length) break;
+
+                    /* one more literal byte we must copy */
+                    lit++;
+                    iidx++;
+
+                    if (lit == MAX_LIT)
+                    {
+
+                        if (oidx + 1 + MAX_LIT >= olength) return 0;
+
+                        output[oidx++] = (byte)(MAX_LIT - 1);
+                        lit = -lit;
+                        do { output[oidx++] = input[iidx + lit]; }
+                        while ((++lit) != 0);
+
+                    }
+
                 }
-                else if (iidx == inputLength) break;
 
-                /* one more literal byte we must copy */
-                lit++;
-                iidx++;
-
-                if (lit == MAX_LIT)
+                if (lit != 0)
                 {
 
-                    if (oidx + 1 + MAX_LIT >= outputLength) return 0;
+                    if (oidx + lit + 1 >= olength) return 0;
 
-                    output[oidx++] = (byte)(MAX_LIT - 1);
+                    output[oidx++] = (byte)(lit - 1);
                     lit = -lit;
                     do { output[oidx++] = input[iidx + lit]; }
                     while ((++lit) != 0);
 
                 }
 
-            }
-
-            if (lit != 0)
-            {
-
-                if (oidx + lit + 1 >= outputLength) return 0;
-
-                output[oidx++] = (byte)(lit - 1);
-                lit = -lit;
-                do { output[oidx++] = input[iidx + lit]; }
-                while ((++lit) != 0);
+                return (int)oidx;
 
             }
-
-            return (int)oidx;
         }
 
         private static unsafe int Decompress(byte* input, int inputLength, byte* output, int outputLength)

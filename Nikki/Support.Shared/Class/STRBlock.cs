@@ -1,12 +1,13 @@
-﻿using System;
-using System.IO;
-using System.Collections.Generic;
+﻿using CoreExtensions.Text;
 using Nikki.Core;
-using Nikki.Utils;
 using Nikki.Reflection.Abstract;
 using Nikki.Reflection.Interface;
 using Nikki.Support.Shared.Parts.STRParts;
-using CoreExtensions.Text;
+using Nikki.Utils;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 
 
 
@@ -53,6 +54,21 @@ namespace Nikki.Support.Shared.Class
 		/// Custom watermark written on assembly.
 		/// </summary>
 		internal string Watermark { get; set; } = String.Empty;
+
+		/// <summary>
+		/// Character set the strings of this block are packed with, or null if it isn't known.
+		/// </summary>
+		internal virtual Charset Charset => null;
+
+		/// <summary>
+		/// True in the games that keep the character set inside each block.
+		/// </summary>
+		internal virtual bool HasOwnCharset => false;
+
+		/// <summary>
+		/// Language to name in messages about characters.
+		/// </summary>
+		internal virtual string Language => this.Charset?.Name;
 
 		#endregion
 
@@ -168,6 +184,41 @@ namespace Nikki.Support.Shared.Class
 		/// Sorts all <see cref="StringRecord"/> by their Text value.
 		/// </summary>
 		public abstract void SortRecordsByText();
+
+		#endregion
+
+		#region Export Labels
+
+		/// <summary>
+		/// Label to write in a serialized export. That format has no keys: importing hashes the label, so a label that
+		/// wouldn't give the key back is replaced with the key in hexadecimal, which hashes to itself.
+		/// </summary>
+		internal string GetExportLabel(StringRecord record)
+		{
+			var label = record.Label ?? String.Empty;
+
+			if (label.Length == 0 && record.Key == UInt32.MaxValue) return label;
+			if (label.Length > 0 && label.BinHash() == record.Key && this.CanExport(label)) return label;
+
+			return $"0x{record.Key:X8}";
+		}
+
+		/// <summary>
+		/// Key of a string in a serialized export.
+		/// </summary>
+		internal static uint GetImportKey(string label) =>
+			// The key of the empty string is the only one exported with an empty label
+			String.IsNullOrEmpty(label) ? UInt32.MaxValue : label.BinHash();
+
+		// Whether the label reads back the same
+		private bool CanExport(string label)
+		{
+			if (!this.HasOwnCharset) return label.All(_ => _ > 0 && _ < 0x100);
+
+			var bytes = this.Charset.Encode(label, out var invalid);
+
+			return invalid.Count == 0 && this.Charset.Decode(bytes) == label;
+		}
 
 		#endregion
 	}

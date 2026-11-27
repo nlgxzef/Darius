@@ -1,12 +1,9 @@
-﻿using CoreExtensions.Text;
-using Nikki.Reflection.Abstract;
-using Nikki.Reflection.Exception;
-using Nikki.Support.Shared.Class;
+﻿using Nikki.Reflection.Abstract;
 using System;
 using System.Collections.Generic;
-using System.Reflection.Emit;
+using System.IO;
+using System.Linq;
 using System.Text;
-using static System.Net.Mime.MediaTypeNames;
 
 namespace Nikki.Support.Shared.Parts.STRParts
 {
@@ -27,11 +24,14 @@ namespace Nikki.Support.Shared.Parts.STRParts
 		/// </summary>
 		public const string numEntries = "NumEntries";
 
-        /// <summary>
+		/// <summary>
+		/// Name of the language of this <see cref="Charset"/>, if known.
+		/// </summary>
+		internal string Name { get; set; }
+
+		/// <summary>
 		/// Initializes new instance of <see cref="Charset"/>.
 		/// </summary>
-		/// <param name="block"><see cref="STRBlock"/> to which this 
-		/// <see cref="Charset"/> belongs to.</param>
 		public Charset()
         {
             this.NumEntries = 0;
@@ -88,111 +88,183 @@ namespace Nikki.Support.Shared.Parts.STRParts
             return (sizeof(int) + EntryTable.Length * sizeof(ushort));
         }
 
-        /// <summary>
-        /// Decodes a given byte array using this <see cref="Charset"/>.
-        /// </summary>
-        /// <returns>Decoded string.</returns>
-        public string Decode(byte[] bytes)
-        {
-            var bld = new StringBuilder();
+		/// <summary>
+		/// Decodes packed bytes the way the games do.
+		/// </summary>
+		/// <param name="bytes">Packed bytes of a string, up to the first null.</param>
+		/// <returns>Text of the string.</returns>
+		public string Decode(byte[] bytes)
+		{
+			var bld = new StringBuilder(bytes.Length);
+			var table = this.EntryTable;
 
-            for (int i = 0; i < bytes.Length;)
-            {
-                char chr = Convert.ToChar(bytes[i++]);
+			for (int i = 0; i < bytes.Length && bytes[i] != 0;)
+			{
 
-                if (chr == 0) break;
+				int chr = bytes[i++];
 
-                if (chr >= 0x80)
-                {
-                    char hst = Convert.ToChar(EntryTable[chr]);
+				if (chr >= 0x80)
+				{
 
-                    if (hst >= 0x80)
-                    {
-                        chr = hst;
-                    }
-                    else if (hst != 0)
-                    {
-                        byte nxt = bytes[i++];
-                        if (nxt >= 0x80) chr = Convert.ToChar(EntryTable[128 * hst - 128 + nxt]);
-                    }
-                    else return System.Text.Encoding.GetEncoding("ISO-8859-1").GetString(bytes); // Cannot decode the string
-                }
+					int entry = table[chr];
 
-                bld.Append(chr);
-            }
+					if (entry >= 0x80)
+					{
 
-            return bld.ToString();
-        }
+						chr = entry;
 
-        /// <summary>
-        /// Encodes a given string using this <see cref="Charset"/>.
-        /// </summary>
-        /// <returns>Encoded byte array.</returns>
-        public byte[] Encode(string str)
-        {
-            var bytes = new List<byte>();
+					}
+					else if (entry != 0) // first of two bytes, the second one is used up either way
+					{
 
-            char[] chr = str.ToCharArray();
+						int index = -1;
 
-            foreach (char c in chr)
-            {
-                if (c >= 0xFF80) continue; // skip the character that cannot get encoded
+						if (i < bytes.Length)
+						{
 
-                char sav = c;
+							if (bytes[i] >= 0x80) index = (entry << 7) + bytes[i] - 0x80;
+							++i;
 
-                if (c >= 0x80)
-                {
-                    int cur = 128;
-                    int max = NumEntries;
+						}
 
-                    if (NumEntries > 128)
-                    {
-                        while (cur < max)
-                        {
-                            if (EntryTable[cur] == c) break;
-                            cur++;
-                        }
-                    }
+						chr = index >= 0 && index < table.Length && table[index] != 0 ? table[index] : '_';
 
-                    if (cur >= 256)
-                    {
-                        if (cur != max)
-                        {
-                            sav = (char)128;
-                            int src = 128;
-                            bool update = true;
+					}
 
-                            while (EntryTable[src] != cur >> 7)
-                            {
-                                sav++;
-                                if (sav >= 256)
-                                {
-                                    update = false;
-                                    break;
-                                }
-                                src++;
-                            }
+					// An empty entry is the byte itself
 
-                            if (update)
-                            {
-                                bytes.Add(Convert.ToByte(sav));
-                                bytes.Add((byte)Convert.ToSByte(cur % 128 - 128));
-                            }
-                        }
+				}
 
-                        bool notFound = sav == 256 || cur == max;
-                        if (notFound) continue; // skip the character that cannot get encoded
-                    }
-                    else bytes.Add(Convert.ToByte(cur));
-                }
-                else bytes.Add(Convert.ToByte(c));
-            }
+				bld.Append((char)chr);
 
-            // Add null character at the end
-            bytes.Add((byte)0);
+			}
 
-            return bytes.ToArray();
-        }
+			return bld.ToString();
+		}
+
+		/// <summary>
+		/// Encodes text the way the games do.
+		/// </summary>
+		/// <param name="str">Text to encode.</param>
+		/// <param name="invalid">Code points that cannot be written with this <see cref="Charset"/>. They are not
+		/// in the result.</param>
+		/// <returns>Packed bytes, without a null at the end.</returns>
+		public byte[] Encode(string str, out List<int> invalid)
+		{
+			var bytes = new List<byte>();
+			invalid = new List<int>();
+
+			foreach (var point in CodePoints(str))
+			{
+
+				if (!this.TryEncode(point, bytes)) invalid.Add(point);
+
+			}
+
+			return bytes.ToArray();
+		}
+
+		/// <summary>
+		/// Adds bytes of one character.
+		/// </summary>
+		internal bool TryEncode(int point, List<byte> bytes)
+		{
+			if (point == 0 || point > 0xFFFF) return false;
+
+			// The games also add 0x100 from 0xFF80, for sign-extended bytes. In text that would turn U+FFFD into another
+			// character without a word, and no retail set has such entries.
+			var chr = point;
+
+			if (chr < 0x80)
+			{
+
+				bytes.Add((byte)chr);
+				return true;
+
+			}
+
+			var table = this.EntryTable;
+			var count = Math.Min(this.NumEntries, table.Length);
+
+			for (int index = 0x80; index < count; ++index)
+			{
+
+				if (table[index] != chr) continue;
+
+				if (index < 0x100)
+				{
+
+					bytes.Add((byte)index);
+					return true;
+
+				}
+
+				for (int lead = 0x80; lead < 0x100; ++lead)
+				{
+
+					if (table[lead] != index >> 7) continue;
+
+					bytes.Add((byte)lead);
+					bytes.Add((byte)((index & 0x7F) + 0x80));
+					return true;
+
+				}
+
+				return false;
+
+			}
+
+			// An empty entry shows the byte itself
+			if (chr >= 0x100 || table[chr] != 0) return false;
+
+			bytes.Add((byte)chr);
+			return true;
+		}
+
+		/// <summary>
+		/// Whether another <see cref="Charset"/> has the same table.
+		/// </summary>
+		internal bool HasSameTable(Charset other) =>
+			this.NumEntries == other.NumEntries && this.EntryTable.SequenceEqual(other.EntryTable);
+
+		/// <summary>
+		/// Reads a <see cref="Charset"/> as it is in the files.
+		/// </summary>
+		internal static Charset Read(BinaryReader br)
+		{
+			var result = new Charset() { NumEntries = br.ReadInt32() };
+
+			for (int loop = 0; loop < result.EntryTable.Length; ++loop) result.EntryTable[loop] = br.ReadUInt16();
+
+			return result;
+		}
+
+		/// <summary>
+		/// Characters of a string, with a surrogate pair as one.
+		/// </summary>
+		internal static IEnumerable<int> CodePoints(string str)
+		{
+			if (str is null) yield break;
+
+			for (int i = 0; i < str.Length; ++i)
+			{
+
+				if (i + 1 < str.Length && Char.IsSurrogatePair(str, i))
+				{
+
+					yield return Char.ConvertToUtf32(str, i);
+					++i;
+
+				}
+				else
+				{
+
+					yield return str[i];
+
+				}
+
+			}
+		}
 
         /// <summary>
 		/// Creates a plain copy of the objects that contains same values.
@@ -203,7 +275,8 @@ namespace Nikki.Support.Shared.Parts.STRParts
             var result = new Charset()
             {
                 NumEntries = this.NumEntries,
-                EntryTable = this.EntryTable
+                EntryTable = (ushort[])this.EntryTable.Clone(),
+                Name = this.Name
             };
 
             return result;

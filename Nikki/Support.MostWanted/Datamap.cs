@@ -1,11 +1,11 @@
-﻿using System;
-using System.IO;
-using Nikki.Core;
-using Nikki.Reflection.Enum;
+﻿using Nikki.Core;
 using Nikki.Reflection.Abstract;
+using Nikki.Reflection.Enum;
 using Nikki.Reflection.Interface;
 using Nikki.Support.MostWanted.Class;
 using Nikki.Support.MostWanted.Framework;
+using System;
+using System.IO;
 
 
 
@@ -203,11 +203,11 @@ namespace Nikki.Support.MostWanted
 		/// Saves all data in the database using options passed.
 		/// </summary>
 		/// <param name="options"><see cref="Options"/> that are used to save data.</param>
-		public override void Save(Options options)
+		public override string Save(Options options)
 		{
 			using var saver = new DatabaseSaver(options, this);
-			saver.Invoke();
-		}
+			return saver.Invoke();
+        }
 
 		/// <summary>
 		/// Exports collection by writing its data to a <see cref="BinaryWriter"/> provided.

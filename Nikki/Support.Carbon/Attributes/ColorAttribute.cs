@@ -1,14 +1,14 @@
-﻿using System;
-using System.IO;
-using System.Diagnostics;
-using System.ComponentModel;
-using System.Collections.Generic;
-using Nikki.Reflection.Enum;
-using Nikki.Reflection.Enum.CP;
+﻿using CoreExtensions.Conversions;
 using Nikki.Reflection.Abstract;
 using Nikki.Reflection.Attributes;
+using Nikki.Reflection.Enum;
+using Nikki.Reflection.Enum.CP;
 using Nikki.Support.Shared.Parts.CarParts;
-using CoreExtensions.Conversions;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
 
 
 
@@ -131,9 +131,9 @@ namespace Nikki.Support.Carbon.Attributes
 		/// provided.
 		/// </summary>
 		/// <param name="bw"><see cref="BinaryWriter"/> to write with.</param>
-		/// <param name="string_dict">Dictionary of string HashCodes and their offsets. 
+		/// <param name="string_dict">Dictionary of strings and their offsets. 
 		/// Since it is an Integer Attribute, this value can be <see langword="null"/>.</param>
-		public override void Assemble(BinaryWriter bw, Dictionary<int, int> string_dict)
+		public override void Assemble(BinaryWriter bw, Dictionary<string, int> string_dict)
 		{
 			bw.Write(this.Key);
 			bw.Write(this.Red);
@@ -181,7 +181,7 @@ namespace Nikki.Support.Carbon.Attributes
 			result &= at1.Alpha == at2.Alpha;
 			result &= at1.Blue == at2.Blue;
 			result &= at1.Green == at2.Green;
-			result &= at1.Blue == at2.Blue;
+			result &= at1.Red == at2.Red;
 			return at1.Key == at2.Key && result;
 		}
 

@@ -1,12 +1,13 @@
-﻿using System;
+﻿using Nikki.Reflection.Enum;
+using Nikki.Support.Shared.Class;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
 using System.IO;
-using System.Xml;
 using System.Linq;
 using System.Text;
-using System.Diagnostics;
-using System.Collections.Generic;
-using Nikki.Reflection.Enum;
-using Nikki.Support.Shared.Class;
+using System.Xml;
 
 
 
@@ -27,30 +28,10 @@ namespace Nikki.Utils.EA
 			public string StrokeOpacity { get; set; } = "1";
 			public string Thickness { get; set; }
 			public List<PathPointSet> PointDatas { get; }
-			public float FillSingleOpacity
-			{
-				get
-				{
-					try { return Single.Parse(this.FillOpacity); }
-					catch { return 1; }
-				}
-			}
-			public float StrokeSingleOpacity
-			{
-				get
-				{
-					try { return Single.Parse(this.StrokeOpacity); }
-					catch { return 1; }
-				}
-			}
-			public float ThinknessSingle
-			{
-				get
-				{
-					try { return Convert.ToSingle(this.Thickness); }
-					catch { return 1; }
-				}
-			}
+			public bool IsPath { get; set; }
+public float FillSingleOpacity => Number(this.FillOpacity, 1);
+			public float StrokeSingleOpacity => Number(this.StrokeOpacity, 1);
+			public double ThinknessSingle => Number(this.Thickness, 1);
 
 			public ObservableElement(string id) { this.ID = id; this.PointDatas = new List<PathPointSet>(); }
 		}
@@ -59,6 +40,8 @@ namespace Nikki.Utils.EA
 		private class PathPointSet
 		{
 			public List<XYPoint> Points { get; }
+			public bool Closed { get; set; }
+			public XYPoint QuadControl { get; set; }
 			public XYPoint First => this.Points.Count == 0 ? null : this.Points[0];
 			public XYPoint Last => this.Points.Count == 0 ? null : this.Points[^1];
 			public string LastCurveType { get; set; } = String.Empty;
@@ -75,18 +58,18 @@ namespace Nikki.Utils.EA
 			
 			public XYPoint(string x, string y)
 			{
-				this.X = Single.Parse(x);
-				this.Y = Single.Parse(y);
+				this.X = Number(x);
+				this.Y = Number(y);
 			}
 			public XYPoint(string x, float y)
 			{
-				this.X = Single.Parse(x);
+				this.X = Number(x);
 				this.Y = y;
 			}
 			public XYPoint(float x, string y)
 			{
 				this.X = x;
-				this.Y = Single.Parse(y);
+				this.Y = Number(y);
 			}
 			public XYPoint(float x, float y)
 			{
@@ -105,6 +88,19 @@ namespace Nikki.Utils.EA
 		{
 			public string Path { get; set; }
 			public bool StartRelative { get; set; }
+		}
+
+		private static float Number(string value) =>
+			Single.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture);
+
+		private static float Number(string value, float fallback) =>
+			Single.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var result) ? result : fallback;
+
+		// Nearest value, inside what the game can store
+		private static ushort ToUnit(float value)
+		{
+			var result = Math.Round((double)value);
+			return result <= 0 ? (ushort)0 : result >= UInt16.MaxValue ? UInt16.MaxValue : (ushort)result;
 		}
 
 		private Dictionary<string, ObservableElement> _map;
@@ -195,8 +191,9 @@ namespace Nikki.Utils.EA
 			foreach (var element in this._map.Values)
 			{
 
-				if (element.PointDatas.Count == 0) continue;
-				var num = vinyl.NumberOfPaths;
+				// A path without points is an empty set, a group without paths is nothing
+				if (element.PointDatas.Count == 0 && !element.IsPath) continue;
+var num = vinyl.NumberOfPaths;
 				vinyl.AddPathSet();
 				var set = vinyl.GetPathSet(num);
 				ushort start = 0;
@@ -218,8 +215,8 @@ namespace Nikki.Utils.EA
 
 						set.PathPoints.Add(new Support.Shared.Parts.VinylParts.PathPoint()
 						{
-							X = x > UInt16.MaxValue ? UInt16.MaxValue : (ushort)x,
-							Y = y > UInt16.MaxValue ? UInt16.MaxValue : (ushort)y,
+							X = ToUnit(x),
+							Y = ToUnit(y),
 						});
 
 					}
@@ -242,21 +239,24 @@ namespace Nikki.Utils.EA
 				{
 					
 					set.FillEffectExists = eBoolean.True;
-					set.FillEffect.Alpha = (byte)(element.FillSingleOpacity * 255.0f);
+					set.FillEffect.Alpha = ToAlpha(element.FillSingleOpacity);
 
 				}
 
-				if (String.Compare("none", element.StrokeColor, StringComparison.OrdinalIgnoreCase) != 0)
+				// An SVG has no stroke unless it says so
+				if (element.StrokeColor != null && String.Compare("none", element.StrokeColor, StringComparison.OrdinalIgnoreCase) != 0)
 				{
 
 					set.StrokeEffectExists = eBoolean.True;
-					set.StrokeEffect.Alpha = (byte)(element.StrokeSingleOpacity * 255.0f);
+					set.StrokeEffect.Alpha = ToAlpha(element.StrokeSingleOpacity);
 					set.StrokeEffect.Thickness = (float)(element.ThinknessSingle / maxres);
 
 				}
 
 			}
 		}
+
+		private static byte ToAlpha(float opacity) => (byte)Math.Round(Math.Clamp(opacity, 0, 1) * 255.0);
 
 		private void ValidateSVGorHTML()
 		{
@@ -294,11 +294,11 @@ namespace Nikki.Utils.EA
 
 				}
 
-				var splits = viewbox.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-				var w_shift = Single.Parse(splits[0]);
-				var h_shift = Single.Parse(splits[1]);
-				this._width = Single.Parse(splits[2]);
-				this._height = Single.Parse(splits[3]);
+				var splits = viewbox.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+				var w_shift = Number(splits[0]);
+				var h_shift = Number(splits[1]);
+				this._width = Number(splits[2]);
+				this._height = Number(splits[3]);
 				
 				if (w_shift != 0 || h_shift != 0)
 				{
@@ -355,8 +355,9 @@ namespace Nikki.Utils.EA
 
 			}
 
+			element.IsPath = true;
 			var sets = this.SplitPathInMoves(path);
-			XYPoint lastknown = null;
+XYPoint lastknown = null;
 
 			foreach (var set in sets)
 			{
@@ -391,6 +392,17 @@ namespace Nikki.Utils.EA
 
 					var obj = points[index++];
 
+					// After Z the next path starts where the closed one did
+					if (list.Closed)
+					{
+
+						element.PointDatas.Add(list);
+						var start = new PathPointSet() { LastCurveType = "M" };
+						start.Points.Add(new XYPoint(list.First));
+						list = start;
+
+					}
+
 					index += obj switch
 					{
 						"c" => this.ReadCubicCurve(points, index, list, true),
@@ -418,7 +430,7 @@ namespace Nikki.Utils.EA
 				}
 
 				element.PointDatas.Add(list);
-				lastknown = list.Last;
+				lastknown = list.Closed ? list.First : list.Last;
 
 			}
 
@@ -581,33 +593,26 @@ namespace Nikki.Utils.EA
 
 			}
 
-			if (set.LastCurveType == "C" || set.LastCurveType == "S")
+			// The first control point mirrors the last one of the curve before, or is the current point
+			var first = set.LastCurveType.ToUpperInvariant() is "C" or "S"
+				? new XYPoint(set.Last.X * 2 - set.Points[^2].X, set.Last.Y * 2 - set.Points[^2].Y)
+				: new XYPoint(set.Last);
+
+			var ps = new XYPoint[3];
+			ps[0] = first;
+			ps[1] = new XYPoint(points[index], points[index + 1]);
+			ps[2] = new XYPoint(points[index + 2], points[index + 3]);
+
+			if (relative)
 			{
 
-				var prev = set.Points[^2];
-				var ps = new XYPoint[3];
-				ps[0] = new XYPoint(set.Last.X * 2 - prev.X, set.Last.Y * 2 - prev.Y);
-				ps[1] = new XYPoint(points[index], points[index + 1]);
-				ps[2] = new XYPoint(points[index + 2], points[index + 3]);
-				
-				if (relative)
-				{
-
-					ps[1].X += set.Last.X; ps[1].Y += set.Last.Y;
-					ps[2].X += set.Last.X; ps[2].Y += set.Last.Y;
-
-				}
-
-				set.Points.AddRange(ps);
-				return 4;
+				ps[1].X += set.Last.X; ps[1].Y += set.Last.Y;
+				ps[2].X += set.Last.X; ps[2].Y += set.Last.Y;
 
 			}
-			else
-			{
 
-				return this.ReadQuadraticCurve(points, index, set, relative);
-
-			}
+			set.Points.AddRange(ps);
+			return 4;
 		}
 
 		private int ReadQuadraticCurve(string[] points, int index, PathPointSet set, bool relative)
@@ -619,27 +624,30 @@ namespace Nikki.Utils.EA
 
 			}
 
-			var ps = new XYPoint[3];
 			var mid = new XYPoint(points[index], points[index + 1]);
-			ps[2] = new XYPoint(points[index + 2], points[index + 3]);
+			var end = new XYPoint(points[index + 2], points[index + 3]);
 
 			if (relative)
 			{
 
 				mid.X += set.Last.X; mid.Y += set.Last.Y;
-				ps[2].X += set.Last.X; ps[2].Y += set.Last.Y;
+				end.X += set.Last.X; end.Y += set.Last.Y;
 
 			}
 
-			var c1x = set.Last.X + (mid.X - set.Last.X) * 2 / 3;
-			var c1y = set.Last.Y + (mid.Y - set.Last.Y) * 2 / 3;
-			var c2x = ps[2].X + (mid.X - ps[2].X) * 2 / 3;
-			var c2y = ps[2].Y + (mid.X - ps[2].Y) * 2 / 3;
-
-			ps[0] = new XYPoint(c1x, c1y);
-			ps[1] = new XYPoint(c2x, c2y);		
-			set.Points.AddRange(ps);
+			this.AddQuadratic(set, mid, end);
 			return 4;
+		}
+
+		// A quadratic curve as the cubic one the game stores
+		private void AddQuadratic(PathPointSet set, XYPoint mid, XYPoint end)
+		{
+			var start = set.Last;
+			var c1 = new XYPoint(start.X + (mid.X - start.X) * 2 / 3, start.Y + (mid.Y - start.Y) * 2 / 3);
+			var c2 = new XYPoint(end.X + (mid.X - end.X) * 2 / 3, end.Y + (mid.Y - end.Y) * 2 / 3);
+
+			set.Points.AddRange(new[] { c1, c2, end });
+			set.QuadControl = mid;
 		}
 
 		private int ReadTupledCurve(string[] points, int index, PathPointSet set, bool relative)
@@ -651,31 +659,16 @@ namespace Nikki.Utils.EA
 
 			}
 
-			if (set.LastCurveType == "Q" || set.LastCurveType == "T")
-			{
+			// The control point mirrors the one of the quadratic curve before, or is the current point
+			var mid = set.LastCurveType.ToUpperInvariant() is "Q" or "T" && set.QuadControl != null
+				? new XYPoint(set.Last.X * 2 - set.QuadControl.X, set.Last.Y * 2 - set.QuadControl.Y)
+				: new XYPoint(set.Last);
 
-				var ps = new XYPoint[3];
-				var slope1 = set.Points[^3];
-				var slope2 = set.Points[^2];
-				var c1x = set.Last.X * 2 - slope2.X;
-				var c1y = set.Last.Y * 2 - slope2.Y;
-				var c2x = set.Last.X * 2 - slope1.X;
-				var c2y = set.Last.Y * 2 - slope1.Y;
-				ps[0] = new XYPoint(c1x, c1y);
-				ps[1] = new XYPoint(c2x, c2y);
-				ps[2] = new XYPoint(points[index], points[index + 1]);
+			var end = new XYPoint(points[index], points[index + 1]);
+			if (relative) { end.X += set.Last.X; end.Y += set.Last.Y; }
 
-				if (relative) { ps[2].X += set.Last.X; ps[2].Y += set.Last.Y; }
-				set.Points.AddRange(ps);
-				return 2;
-
-			}
-			else
-			{
-
-				return this.ReadLinearCurve(points, index, set, relative);
-
-			}
+			this.AddQuadratic(set, mid, end);
+			return 2;
 		}
 
 		private int ReadLinearCurve(string[] points, int index, PathPointSet set, bool relative)
@@ -734,9 +727,8 @@ namespace Nikki.Utils.EA
 
 		private int ReadEnclosion(PathPointSet set)
 		{
-			set.Points.Add(new XYPoint(set.Last));
-			set.Points.Add(new XYPoint(set.First));
-			set.Points.Add(new XYPoint(set.First));
+			// The game draws the line back to the first point itself
+			set.Closed = true;
 			return 0;
 		}
 
@@ -794,6 +786,8 @@ namespace Nikki.Utils.EA
 			if (attrib != null) element.StrokeColor = attrib;
 			attrib = this._reader.GetAttribute("opacity");
 			if (attrib != null) element.FillOpacity = attrib;
+			attrib = this._reader.GetAttribute("fill-opacity");
+			if (attrib != null) element.FillOpacity = attrib;
 			attrib = this._reader.GetAttribute("stroke-opacity");
 			if (attrib != null) element.StrokeOpacity = attrib;
 			attrib = this._reader.GetAttribute("stroke-width");
@@ -826,6 +820,7 @@ namespace Nikki.Utils.EA
 						break;
 
 					case "opacity":
+					case "fill-opacity":
 						element.FillOpacity = attrib.Item2;
 						break;
 

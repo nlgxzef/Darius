@@ -1,10 +1,10 @@
-﻿using System.IO;
-using System.Collections.Generic;
+﻿using CoreExtensions.Conversions;
 using Nikki.Reflection.Abstract;
-using Nikki.Support.Undercover.Class;
 using Nikki.Reflection.Attributes;
-using CoreExtensions.Conversions;
+using Nikki.Support.Undercover.Class;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.IO;
 
 namespace Nikki.Support.Undercover.Parts.BoundParts
 {

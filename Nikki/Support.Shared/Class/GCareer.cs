@@ -1,13 +1,13 @@
-﻿using System;
-using System.IO;
-using System.Collections;
-using System.ComponentModel;
+﻿using CoreExtensions.Conversions;
 using Nikki.Core;
-using Nikki.Utils;
 using Nikki.Reflection.Abstract;
 using Nikki.Reflection.Interface;
-using CoreExtensions.Conversions;
+using Nikki.Utils;
+using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.IO;
 
 namespace Nikki.Support.Shared.Class
 {

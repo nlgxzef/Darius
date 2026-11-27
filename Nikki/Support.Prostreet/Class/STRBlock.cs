@@ -1,19 +1,19 @@
-﻿using System;
-using System.IO;
-using System.ComponentModel;
-using System.Collections.Generic;
-using Nikki.Core;
-using Nikki.Utils;
-using Nikki.Reflection;
-using Nikki.Reflection.Enum;
-using Nikki.Reflection.Abstract;
-using Nikki.Reflection.Exception;
-using Nikki.Reflection.Attributes;
-using Nikki.Support.Prostreet.Framework;
-using Nikki.Support.Shared.Parts.STRParts;
+﻿using CoreExtensions.Conversions;
 using CoreExtensions.IO;
 using CoreExtensions.Text;
-using CoreExtensions.Conversions;
+using Nikki.Core;
+using Nikki.Reflection;
+using Nikki.Reflection.Abstract;
+using Nikki.Reflection.Attributes;
+using Nikki.Reflection.Enum;
+using Nikki.Reflection.Exception;
+using Nikki.Support.Prostreet.Framework;
+using Nikki.Support.Shared.Parts.STRParts;
+using Nikki.Utils;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.IO;
 
 
 
@@ -101,6 +101,8 @@ namespace Nikki.Support.Prostreet.Class
 		[Category("Primary")]
 		public override int StringRecordCount => this._stringinfo.Count;
 
+		internal override Charset Charset => this.Manager?.Database?.Charset;
+
 		#endregion
 
 		#region Main
@@ -177,7 +179,7 @@ namespace Nikki.Support.Prostreet.Class
 			foreach (var info in this._stringinfo)
 			{
 
-				bw.WriteNullTermUTF8(info.Text);
+				info.WritePacked(bw);
 
 			}
 
@@ -216,7 +218,7 @@ namespace Nikki.Support.Prostreet.Class
 				};
 
 				br.BaseStream.Position = broffset + textoffset + br.ReadInt32();
-				info.Text = br.ReadNullTermUTF8();
+				info.ReadPacked(br);
 				info.Label = info.Key.BinString(LookupReturn.EMPTY);
 				this._stringinfo.Add(info);
 
@@ -238,7 +240,9 @@ namespace Nikki.Support.Prostreet.Class
 			foreach (var record in this._stringinfo)
 			{
 
-				result._stringinfo.Add(record.PlainCopy() as StringRecord);
+				var copy = record.PlainCopy() as StringRecord;
+				copy.ThisSTRBlock = result;
+				result._stringinfo.Add(copy);
 
 			}
 
@@ -412,8 +416,8 @@ namespace Nikki.Support.Prostreet.Class
 				for (int loop = 0; loop < this.StringRecordCount; ++loop)
 				{
 
-					writer.WriteNullTermUTF8(this._stringinfo[loop].Label);
-					writer.WriteNullTermUTF8(this._stringinfo[loop].Text);
+					writer.WriteNullTermUTF8(this.GetExportLabel(this._stringinfo[loop]));
+					this._stringinfo[loop].WritePacked(writer);
 
 				}
 
@@ -452,11 +456,11 @@ namespace Nikki.Support.Prostreet.Class
 
 				var info = new StringRecord(this)
 				{
-					Label = reader.ReadNullTermUTF8(),
-					Text = reader.ReadNullTermUTF8()
+					Label = reader.ReadNullTermUTF8()
 				};
 
-				info.Key = info.Label.BinHash();
+				info.ReadPacked(reader);
+				info.Key = GetImportKey(info.Label);
 				this._stringinfo.Add(info);
 
 			}
@@ -491,6 +495,8 @@ namespace Nikki.Support.Prostreet.Class
 				if (!found) records.Add(this._stringinfo[i]);
 
 			}
+
+			foreach (var record in records) record.ThisSTRBlock = this;
 
 			this._stringinfo = records;
 		}

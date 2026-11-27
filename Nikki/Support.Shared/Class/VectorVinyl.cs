@@ -1,15 +1,16 @@
-﻿using System;
-using System.IO;
-using System.Text;
-using System.ComponentModel;
-using System.Collections.Generic;
-using Nikki.Core;
+﻿using Nikki.Core;
+using Nikki.Reflection.Abstract;
+using Nikki.Reflection.Attributes;
+using Nikki.Reflection.Interface;
+using Nikki.Support.Shared.Parts.VinylParts;
 using Nikki.Utils;
 using Nikki.Utils.EA;
-using Nikki.Reflection.Abstract;
-using Nikki.Reflection.Interface;
-using Nikki.Reflection.Attributes;
-using Nikki.Support.Shared.Parts.VinylParts;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Globalization;
+using System.IO;
+using System.Text;
 
 
 
@@ -131,8 +132,10 @@ namespace Nikki.Support.Shared.Class
 		public string GetSVGString(int resolution)
 		{
 			if (resolution > 0x10000) resolution = 0x10000;
-			var difference = 0x10000 / resolution;
-			var bitshift = (byte)Math.Log2(difference);
+
+			// Points are written exactly, so importing gives them back. Rounding them down moved vinyls up and left.
+			var scale = (double)resolution / 0x10000;
+			string Coord(ushort value) => (value * scale).ToString("0.##########", CultureInfo.InvariantCulture);
 
 			var builder = new StringBuilder(0x1000);
 
@@ -155,12 +158,12 @@ namespace Nikki.Support.Shared.Class
 					for (int i = 0, index = data.StartIndex; i < data.NumCurves; ++i)
 					{
 
-						var px = set.PathPoints[index].X >> bitshift;
-						var py = set.PathPoints[index++].Y >> bitshift;
-						var cx = set.PathPoints[index].X >> bitshift;
-						var cy = set.PathPoints[index++].Y >> bitshift;
-						var mx = set.PathPoints[index].X >> bitshift;
-						var my = set.PathPoints[index++].Y >> bitshift;
+						var px = Coord(set.PathPoints[index].X);
+						var py = Coord(set.PathPoints[index++].Y);
+						var cx = Coord(set.PathPoints[index].X);
+						var cy = Coord(set.PathPoints[index++].Y);
+						var mx = Coord(set.PathPoints[index].X);
+						var my = Coord(set.PathPoints[index++].Y);
 
 						var str = $"{px} {py} C {cx} {cy} {mx} {my} ";
 						builder.Append(str);
@@ -168,9 +171,10 @@ namespace Nikki.Support.Shared.Class
 					}
 
 					var last = data.StartIndex + data.NumCurves * 3;
-					var lx = set.PathPoints[last].X >> bitshift;
-					var ly = set.PathPoints[last].Y >> bitshift;
+					var lx = Coord(set.PathPoints[last].X);
+					var ly = Coord(set.PathPoints[last].Y);
 
+					// The game always closes a path with a line back to its first point, as Z does
 					builder.Append($"{lx} {ly} Z " + Environment.NewLine);
 
 				}
@@ -224,25 +228,38 @@ namespace Nikki.Support.Shared.Class
 		{
 			var result = $"<use xlink:href=\"#{id}\" fill-rule=\"evenodd\"";
 
+			// Without the attribute an SVG is filled black
 			if (set.FillEffectExists == Reflection.Enum.eBoolean.True)
 			{
-			
-				result += $" fill=\"{set.FillEffect.GetHTMLColor()}\"";
-			
+
+				result += $" fill=\"{set.FillEffect.GetHTMLColor()}\"" + GetOpacity("fill-opacity", set.FillEffect.Alpha);
+
+			}
+			else
+			{
+
+				result += " fill=\"none\"";
+
 			}
 
 			if (set.StrokeEffectExists == Reflection.Enum.eBoolean.True)
 			{
 
-				var thick = set.StrokeEffect.Thickness * resolution;
+				var thick = (double)set.StrokeEffect.Thickness * resolution;
 				if (thick == 0) thick = (float)resolution / 2048.0f; // this should crash the game btw
 
-				result += $" stroke=\"{set.StrokeEffect.GetHTMLColor()}\" stroke-width=\"{thick:0.00}\"";
+				result += $" stroke=\"{set.StrokeEffect.GetHTMLColor()}\"" +
+					$" stroke-width=\"{thick.ToString("R", CultureInfo.InvariantCulture)}\"" +
+					GetOpacity("stroke-opacity", set.StrokeEffect.Alpha);
 
 			}
 
 			return result + " />" + Environment.NewLine;
 		}
+
+		private static string GetOpacity(string name, byte alpha) => alpha == Byte.MaxValue
+			? String.Empty
+			: $" {name}=\"{(alpha / 255.0).ToString("0.##########", CultureInfo.InvariantCulture)}\"";
 
 		#endregion
 	}

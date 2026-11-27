@@ -1,17 +1,17 @@
-﻿using System;
-using System.IO;
-using System.ComponentModel;
-using System.Collections.Generic;
+﻿using CoreExtensions.Conversions;
+using CoreExtensions.IO;
 using Nikki.Core;
+using Nikki.Reflection.Abstract;
+using Nikki.Reflection.Attributes;
+using Nikki.Reflection.Enum;
+using Nikki.Reflection.Interface;
+using Nikki.Support.Shared.Parts.TPKParts;
 using Nikki.Utils;
 using Nikki.Utils.EA;
-using Nikki.Reflection.Enum;
-using Nikki.Reflection.Abstract;
-using Nikki.Reflection.Interface;
-using Nikki.Reflection.Attributes;
-using Nikki.Support.Shared.Parts.TPKParts;
-using CoreExtensions.IO;
-using CoreExtensions.Conversions;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.IO;
 
 
 
@@ -515,6 +515,7 @@ namespace Nikki.Support.Shared.Class
         protected virtual void ParseCompTextures(BinaryReader br, IEnumerable<OffSlot> offslots)
 		{
             var start = br.BaseStream.Position;
+            var queue = new TextureDataQueue();
 
             foreach (var offslot in offslots)
             {
@@ -567,8 +568,8 @@ namespace Nikki.Support.Shared.Class
 
                     }
 
-                    // Assign data and add texture
-                    texture.Data = textureData;
+                    // Queue data and add texture
+                    queue.Add(texture, textureData);
                     this.Textures.Add(texture);
 
                 }
@@ -651,8 +652,8 @@ namespace Nikki.Support.Shared.Class
 
                     }
 
-                    // Assign data and add texture
-                    texture.Data = textureData;
+                    // Queue data and add texture
+                    queue.Add(texture, textureData);
                     this.Textures.Add(texture);
 
                 }
@@ -667,6 +668,7 @@ namespace Nikki.Support.Shared.Class
 
             }
 
+            queue.Flush();
         }
 
         /// <summary>

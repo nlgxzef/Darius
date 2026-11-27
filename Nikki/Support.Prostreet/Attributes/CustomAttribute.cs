@@ -1,16 +1,16 @@
-﻿using System;
-using System.IO;
-using System.Diagnostics;
-using System.ComponentModel;
-using System.Collections.Generic;
-using Nikki.Utils;
-using Nikki.Reflection.Enum;
-using Nikki.Reflection.Abstract;
-using Nikki.Reflection.Interface;
-using Nikki.Reflection.Attributes;
-using Nikki.Support.Shared.Parts.CarParts;
+﻿using CoreExtensions.Conversions;
 using CoreExtensions.IO;
-using CoreExtensions.Conversions;
+using Nikki.Reflection.Abstract;
+using Nikki.Reflection.Attributes;
+using Nikki.Reflection.Enum;
+using Nikki.Reflection.Interface;
+using Nikki.Support.Shared.Parts.CarParts;
+using Nikki.Utils;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
 
 
 
@@ -294,9 +294,9 @@ namespace Nikki.Support.Prostreet.Attributes
 		/// provided.
 		/// </summary>
 		/// <param name="bw"><see cref="BinaryWriter"/> to write with.</param>
-		/// <param name="string_dict">Dictionary of string HashCodes and their offsets. 
+		/// <param name="string_dict">Dictionary of strings and their offsets. 
 		/// Since it is an Integer Attribute, this value can be <see langword="null"/>.</param>
-		public override void Assemble(BinaryWriter bw, Dictionary<int, int> string_dict)
+		public override void Assemble(BinaryWriter bw, Dictionary<string, int> string_dict)
 		{
 			bw.Write(this.Key);
 			
@@ -310,14 +310,14 @@ namespace Nikki.Support.Prostreet.Attributes
 
 				case CarPartAttribType.String:
 					if (this.ValueStringExists == eBoolean.False) bw.Write(-1);
-					else bw.Write(string_dict[this.ValueString?.GetHashCode() ?? String.Empty.GetHashCode()]);
+					else bw.Write(string_dict[this.ValueString ?? String.Empty]);
 					return;
 
 				case CarPartAttribType.TwoString:
 					if (this.ValueString1Exists == eBoolean.False) bw.Write((short)-1);
-					else bw.Write((ushort)string_dict[this.ValueString1?.GetHashCode() ?? String.Empty.GetHashCode()]);
+					else bw.Write((ushort)string_dict[this.ValueString1 ?? String.Empty]);
 					if (this.ValueString2Exists == eBoolean.False) bw.Write((short)-1);
-					else bw.Write((ushort)string_dict[this.ValueString2?.GetHashCode() ?? String.Empty.GetHashCode()]);
+					else bw.Write((ushort)string_dict[this.ValueString2 ?? String.Empty]);
 					return;
 
 				case CarPartAttribType.Color:
@@ -406,7 +406,7 @@ namespace Nikki.Support.Prostreet.Attributes
 
 				case CarPartAttribType.Boolean: result &= at1.ValueBoolean == at2.ValueBoolean; break;
 				case CarPartAttribType.Integer: result &= at1.ValueInteger == at2.ValueInteger; break;
-				case CarPartAttribType.Floating: result &= at1.ValueFloating == at2.ValueFloating; break;
+				case CarPartAttribType.Floating: result &= at1.ValueFloating.Equals(at2.ValueFloating); break;
 				case CarPartAttribType.Key: result &= String.CompareOrdinal(at1.ValueKey, at2.ValueKey) == 0; break;
 
 				case CarPartAttribType.String:

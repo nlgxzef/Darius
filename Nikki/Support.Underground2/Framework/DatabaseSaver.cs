@@ -1,11 +1,10 @@
-﻿using System;
-using System.IO;
-using System.Diagnostics;
-using Nikki.Core;
-using Nikki.Utils;
-using Nikki.Reflection.Enum;
-using CoreExtensions.IO;
+﻿using CoreExtensions.IO;
 using CoreExtensions.Management;
+using Nikki.Core;
+using Nikki.Reflection.Enum;
+using Nikki.Utils;
+using System;
+using System.IO;
 
 
 
@@ -24,7 +23,7 @@ namespace Nikki.Support.Underground2.Framework
 			this._logger = new Logger("MainLog.txt", "Nikki.dll : Underground2 DatabaseSaver", true);
 		}
 
-		public void Invoke()
+		public string Invoke()
 		{
 			var info = new FileInfo(this._options.File);
 
@@ -32,16 +31,26 @@ namespace Nikki.Support.Underground2.Framework
 			{
 
 				this.WriteUnique();
-				return;
+
+			}
+			else
+			{
+
+				info.IsReadOnly = false;
+				var comp = this.NeedsDecompression();
+				if (!comp && info.Length > (1 << 26)) this.WriteFromStream();
+				else this.WriteFromBuffer(comp);
 
 			}
 
-			info.IsReadOnly = false;
-			var comp = this.NeedsDecompression();
-			if (!comp && info.Length > (1 << 26)) this.WriteFromStream();
-			else this.WriteFromBuffer(comp);
+			var warning = this._db.PerformanceConfigs.LastWarning;
+			var parts = this._db.DBModelParts;
+			var tables = parts.Count > 0 ? SaveWarnings.AttributeTables(parts.AttributeTablesSize) : null;
 
-			ForcedX.GCCollect();
+			if (tables != null) warning = warning is null ? tables : warning + Environment.NewLine + tables;
+
+			if (warning != null) this._logger.WriteLine(warning);
+			return warning;
 		}
 
 		private bool NeedsDecompression()
@@ -55,12 +64,17 @@ namespace Nikki.Support.Underground2.Framework
 
 		private void WriteUnique()
 		{
-			using var bw = new BinaryWriter(File.Open(this._options.File, FileMode.Create));
+			SaveBuffer.Write(this._options.File, 0, this.AssembleUnique);
+		}
+
+		private void AssembleUnique(BinaryWriter bw)
+		{
 
 			this._db.STRBlocks.Assemble(bw, this._options.Watermark);
 			this._db.Materials.Assemble(bw, this._options.Watermark);
 			this._db.TPKBlocks.Assemble(bw, this._options.Watermark);
 			this._db.CarTypeInfos.Assemble(bw, this._options.Watermark);
+			this._db.PerformanceConfigs.Assemble(bw, this._options.Watermark);
 			this._db.SlotTypes.Assemble(bw, this._options.Watermark);
 			this._db.DBModelParts.Assemble(bw, this._options.Watermark);
 			this._db.Tracks.Assemble(bw, this._options.Watermark);
@@ -74,20 +88,29 @@ namespace Nikki.Support.Underground2.Framework
 
 		private void WriteFromStream()
 		{
-			var directory = Path.GetDirectoryName(Process.GetCurrentProcess().MainModule.FileName);
-			var filename = Path.GetFileName(this._options.File);
-			filename = Path.Combine(directory, filename);
+			// Next to the file being saved, which is in the temporary folder when saving to temporary files
+			var filename = $"{this._options.File}.{Guid.NewGuid():N}.savetmp";
 
-			using (var br = new BinaryReader(File.Open(this._options.File, FileMode.Open, FileAccess.Read)))
-			using (var bw = new BinaryWriter(File.Open(filename, FileMode.Create, FileAccess.Write)))
+			try
 			{
 
-				this.Assemble(bw, br);
+				using (var br = new BinaryReader(File.Open(this._options.File, FileMode.Open, FileAccess.Read)))
+				using (var bw = new BinaryWriter(new FileStream(filename, FileMode.Create, FileAccess.Write, FileShare.None, SaveBuffer.FileBufferSize)))
+				{
+
+					this.Assemble(bw, br);
+
+				}
+
+				File.Move(filename, this._options.File, true);
 
 			}
+			finally
+			{
 
-			File.Move(filename, this._options.File, true);
-			File.Delete(filename);
+				File.Delete(filename);
+
+			}
 		}
 
 		private void WriteFromBuffer(bool compressed)
@@ -96,8 +119,7 @@ namespace Nikki.Support.Underground2.Framework
 			if (compressed) buffer = Interop.Decompress(buffer);
 			using var ms = new MemoryStream(buffer);
 			using var br = new BinaryReader(ms);
-			using var bw = new BinaryWriter(File.Open(this._options.File, FileMode.Create));
-			this.Assemble(bw, br);
+			SaveBuffer.Write(this._options.File, buffer.Length, bw => this.Assemble(bw, br));
 		}
 
 		private void Assemble(BinaryWriter bw, BinaryReader br)
@@ -106,6 +128,7 @@ namespace Nikki.Support.Underground2.Framework
 			this._db.Materials.Assemble(bw, this._options.Watermark);
 			this._db.TPKBlocks.Assemble(bw, this._options.Watermark);
 			this._db.CarTypeInfos.Assemble(bw, this._options.Watermark);
+			this._db.PerformanceConfigs.Assemble(bw, this._options.Watermark);
 			this._db.SlotTypes.Assemble(bw, this._options.Watermark);
 			this._db.DBModelParts.Assemble(bw, this._options.Watermark);
 			this._db.Tracks.Assemble(bw, this._options.Watermark);
@@ -163,6 +186,7 @@ namespace Nikki.Support.Underground2.Framework
 					case BinBlockID.CarTypeInfos:
 					case BinBlockID.CarInfoAnimHideup:
 					case BinBlockID.CarInfoAnimHookup:
+					case BinBlockID.PerformanceConfigs:
 						br.BaseStream.Position += size;
 						break;
 

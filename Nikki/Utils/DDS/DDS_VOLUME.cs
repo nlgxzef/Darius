@@ -1,8 +1,4 @@
-﻿using System;
-
-
-
-namespace Nikki.Utils.DDS
+﻿namespace Nikki.Utils.DDS
 {
 	internal enum DDS_VOLUME : uint
 	{

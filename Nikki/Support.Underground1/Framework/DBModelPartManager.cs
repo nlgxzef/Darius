@@ -1,15 +1,15 @@
-﻿using System;
-using System.IO;
-using System.Linq;
-using System.Collections.Generic;
+﻿using CoreExtensions.IO;
 using Nikki.Core;
-using Nikki.Utils;
 using Nikki.Reflection.Enum;
 using Nikki.Reflection.Exception;
-using Nikki.Support.Underground1.Class;
-using Nikki.Support.Underground1.Attributes;
 using Nikki.Support.Shared.Parts.CarParts;
-using CoreExtensions.IO;
+using Nikki.Support.Underground1.Attributes;
+using Nikki.Support.Underground1.Class;
+using Nikki.Utils;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 
 
 
@@ -86,20 +86,19 @@ namespace Nikki.Support.Underground1.Framework
 			return result;
 		}
 
-		private Dictionary<int, int> MakeStringList(string mark, out byte[] string_buffer)
+		private Dictionary<string, int> MakeStringList(string mark, out byte[] string_buffer)
 		{
 			// Prepare stack
-			var string_dict = new Dictionary<int, int>();
+			var string_dict = new Dictionary<string, int>();
 			string_buffer = null;
 			int length = 0;
-			int empty = String.Empty.GetHashCode();
 
 			// Initialize streams
 			using var ms = new MemoryStream();
 			using var bw = new BinaryWriter(ms);
 
 			// Fill empty string in the beginning
-			string_dict[empty] = 1;
+			string_dict[String.Empty] = 1;
 			length += 0x28;
 			bw.Write(0);
 			bw.Write(0);
@@ -109,7 +108,7 @@ namespace Nikki.Support.Underground1.Framework
 			var Inject = new Func<string, int, int>((value, len) =>
 			{
 
-				int key = value?.GetHashCode() ?? empty; // null = String.Empty in this case
+				var key = value ?? String.Empty; // null = String.Empty in this case
 				
 				if (!string_dict.ContainsKey(key)) // skip if string is in the dictionary
 				{
@@ -177,7 +176,7 @@ namespace Nikki.Support.Underground1.Framework
 			return string_dict;
 		}
 
-		private int MakeAttribList(Dictionary<int, int> string_dict, out byte[] attrib_buffer)
+		private int MakeAttribList(Dictionary<string, int> string_dict, out byte[] attrib_buffer)
 		{
 			// Initialize stack
 			attrib_buffer = null;
@@ -219,14 +218,12 @@ namespace Nikki.Support.Underground1.Framework
 			return length;
 		}
 
-		private int MakeCPPartList(Dictionary<int, int> string_dict, out byte[] cppart_buffer)
+		private int MakeCPPartList(Dictionary<string, int> string_dict, out byte[] cppart_buffer)
 		{
 			// Initialize stack
 			cppart_buffer = null;
-			int key = 0;
 			int count = 0; // for attribute count
 			int length = 0; // for number of parts
-			int empty = String.Empty.GetHashCode();
 
 			// Initialize streams
 			using var ms = new MemoryStream();
@@ -241,8 +238,7 @@ namespace Nikki.Support.Underground1.Framework
 				{
 
 					// Write main properties
-					key = realpart.DebugName?.GetHashCode() ?? empty;
-					bw.Write(string_dict[key]);
+					bw.Write(string_dict[realpart.DebugName ?? String.Empty]);
 					bw.Write(model.BinKey);
 					bw.Write(realpart.PartLabel.BinHash());
 					bw.Write(realpart.BrandLabel.BinHash());
@@ -278,7 +274,7 @@ namespace Nikki.Support.Underground1.Framework
 		private int MakeCustomAttrList(out byte[] custattr_buffer)
 		{
 			custattr_buffer = null;
-			var map = new Dictionary<int, CustomAttribute>();
+			var map = new Dictionary<CustomAttribute, CustomAttribute>();
 			using var ms = new MemoryStream();
 			using var bw = new BinaryWriter(ms);
 
@@ -298,8 +294,7 @@ namespace Nikki.Support.Underground1.Framework
 						{
 
 							var custom = attrib as CustomAttribute;
-							var code = custom.GetHashCode();
-							if (!map.ContainsKey(code)) map.Add(code, custom);
+							if (!map.ContainsKey(custom)) map.Add(custom, custom);
 
 						}
 

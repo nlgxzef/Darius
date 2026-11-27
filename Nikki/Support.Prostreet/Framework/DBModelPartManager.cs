@@ -1,17 +1,18 @@
-﻿using System;
-using System.IO;
-using System.Linq;
-using System.Collections.Generic;
+﻿using CoreExtensions.IO;
+using CoreExtensions.Reflection;
 using Nikki.Core;
-using Nikki.Utils;
 using Nikki.Reflection.Enum;
 using Nikki.Reflection.Enum.CP;
 using Nikki.Reflection.Exception;
-using Nikki.Support.Prostreet.Class;
 using Nikki.Support.Prostreet.Attributes;
+using Nikki.Support.Prostreet.Class;
 using Nikki.Support.Shared.Parts.CarParts;
-using CoreExtensions.IO;
-using CoreExtensions.Reflection;
+using Nikki.Utils;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.IO;
+using System.Linq;
 
 
 
@@ -58,6 +59,21 @@ namespace Nikki.Support.Prostreet.Framework
 		public override Type CollectionType => typeof(DBModelPart);
 
 		/// <summary>
+		/// Size in WORDs of all unique attribute tables of the last save; -1 if not saved yet.
+		/// Parts refer to them with a WORD, so above 65535 some parts may get saved incorrectly.
+		/// </summary>
+		public int _uniqueAttributesUsed = -1;
+
+		/// <summary>
+		/// Unique PartAttribute storage usage from the last save.
+		/// </summary>
+		[Category("Main")]
+		public string UniquePartsUsed
+		{
+			get => (this._uniqueAttributesUsed < 0) ? "" : "Unique PartAttributes stored: " + this._uniqueAttributesUsed + "/65535 (" + (int)((this._uniqueAttributesUsed / 655.35) * 100) / 100.0 + "%) ";
+		}
+
+		/// <summary>
 		/// Initializes new instance of <see cref="DBModelPartManager"/>.
 		/// </summary>
 		/// <param name="db"><see cref="Datamap"/> to which this manager belongs to.</param>
@@ -94,20 +110,19 @@ namespace Nikki.Support.Prostreet.Framework
 			return result;
 		}
 
-		private Dictionary<int, int> MakeStringList(string mark, out byte[] string_buffer)
+		private Dictionary<string, int> MakeStringList(string mark, out byte[] string_buffer)
 		{
 			// Prepare stack
-			var string_dict = new Dictionary<int, int>();
+			var string_dict = new Dictionary<string, int>();
 			string_buffer = null;
 			int length = 0;
-			int empty = String.Empty.GetHashCode();
 
 			// Initialize streams
 			using var ms = new MemoryStream();
 			using var bw = new BinaryWriter(ms);
 
 			// Fill empty string in the beginning
-			string_dict[empty] = 1;
+			string_dict[String.Empty] = 1;
 			length += 0x28;
 			bw.Write(0);
 			bw.Write(0);
@@ -117,7 +132,7 @@ namespace Nikki.Support.Prostreet.Framework
 			var Inject = new Func<string, int, int>((value, len) =>
 			{
 
-				int key = value?.GetHashCode() ?? empty; // null = String.Empty in this case
+				var key = value ?? String.Empty; // null = String.Empty in this case
 				
 				if (!string_dict.ContainsKey(key)) // skip if string is in the dictionary
 				{
@@ -255,14 +270,13 @@ namespace Nikki.Support.Prostreet.Framework
 			return string_dict;
 		}
 
-		private Dictionary<int, int> MakeOffsetList(Dictionary<int, int> attrib_dict, out byte[] offset_buffer)
+		private Dictionary<Parts.CarParts.RealCarPart, int> MakeOffsetList(Dictionary<CPAttribute, int> attrib_dict, out byte[] offset_buffer)
 		{
 			// Initialize stack
-			var offset_map = new Dictionary<int, int>();  // CPOffset to AttribOffset
-			var offset_dict = new Dictionary<int, int>(); // RealCarPart to AttribOffset
+			var offset_map = new Dictionary<CPOffset, int>(); // table to its offset: equal tables are written once
+			var offset_dict = new Dictionary<Parts.CarParts.RealCarPart, int>(ReferenceKeys<Parts.CarParts.RealCarPart>.Instance); // each part to the offset of its table
 			offset_buffer = null;
 			int length = 0;
-			int key = 0;
 
 			// Initialize streams
 			using var ms = new MemoryStream();
@@ -280,7 +294,7 @@ namespace Nikki.Support.Prostreet.Framework
 					if (realpart.Attributes.Count == 0)
 					{
 					
-						offset_dict[realpart.GetHashCode()] = -1;
+						offset_dict[realpart] = -1;
 						continue;
 					
 					}
@@ -291,18 +305,16 @@ namespace Nikki.Support.Prostreet.Framework
 					foreach (var attrib in realpart.Attributes)
 					{
 					
-						var index = attrib_dict[attrib.GetHashCode()]; // get index
+						var index = attrib_dict[attrib]; // get index
 						offset.AttribOffsets.Add((ushort)index);       // add to CPOffset
 					
 					}
 
 					offset.AttribOffsets.Sort();
-					key = offset.GetHashCode();
-					
-					if (!offset_map.ContainsKey(key)) // if CPOffset exists, skip
+					if (!offset_map.ContainsKey(offset)) // if CPOffset exists, skip
 					{
 					
-						offset_map[key] = length; // write length to map
+						offset_map[offset] = length; // write length to map
 						bw.Write((ushort)offset.AttribOffsets.Count); // write count
 
 						foreach (var attrib in offset.AttribOffsets)  // write all attributes
@@ -312,15 +324,26 @@ namespace Nikki.Support.Prostreet.Framework
 
 						}
 
+#if DEBUG
+						if (length > UInt16.MaxValue)
+						{
+							Console.WriteLine("DBModelParts: Out of storage space for new unique part " + realpart.NameByPartOffsets.Replace(realpart.Model.CollectionName + "_", "") + ", car " + realpart.Model.CollectionName + ", length " + length + "/65535");
+						}
+#endif
 						length += 1 + offset.AttribOffsets.Count; // increase length
 					
 					}
 
-					offset_dict[realpart.GetHashCode()] = offset_map[key]; // store to main map
+					offset_dict[realpart] = offset_map[offset]; // store to main map
 				
 				}
 			
 			}
+
+			this._uniqueAttributesUsed = length; // size of all tables in WORDs
+#if DEBUG
+			Console.WriteLine("DBModelParts: Unique part storage space used " + length + "/65535 (" + (int)((length / 655.35) * 100) / 100.0 + "%)");
+#endif
 
 			// Return prepared dictionary
 			var dif = 0x10 - ((int)ms.Length + 0xC) % 0x10;
@@ -330,13 +353,12 @@ namespace Nikki.Support.Prostreet.Framework
 			return offset_dict;
 		}
 
-		private Dictionary<int, int> MakeAttribList(Dictionary<int, int> string_dict, out byte[] attrib_buffer)
+		private Dictionary<CPAttribute, int> MakeAttribList(Dictionary<string, int> string_dict, out byte[] attrib_buffer)
 		{
 			// Initialize stack
-			var attrib_list = new Dictionary<int, int>();
+			var attrib_list = new Dictionary<CPAttribute, int>();
 			attrib_buffer = null;
 			int length = 0;
-			int key = 0;
 
 			// Initialize attrib stream
 			using var ms = new MemoryStream();
@@ -357,12 +379,10 @@ namespace Nikki.Support.Prostreet.Framework
 					foreach (var attribute in realpart.Attributes)
 					{
 					
-						key = attribute.GetHashCode();
-						
-						if (!attrib_list.ContainsKey(key)) // if it already exists, skip
+						if (!attrib_list.ContainsKey(attribute)) // if it already exists, skip
 						{
 						
-							attrib_list[key] = length++;
+							attrib_list[attribute] = length++;
 							attribute.Assemble(bw, string_dict);
 						
 						}
@@ -379,12 +399,12 @@ namespace Nikki.Support.Prostreet.Framework
 			return attrib_list;
 		}
 
-		private int MakeStructList(Dictionary<int, int> string_dict, out byte[] struct_buffer)
+		private int MakeStructList(Dictionary<string, int> string_dict, out byte[] struct_buffer)
 		{
 			// Initialize stack
 			struct_buffer = null;
 			int count = 0;
-			var table_list = new Dictionary<int, int>(); // map of hashcodes to index
+			var table_list = new Dictionary<ModelTableAttribute, int>(); // map of tables to index
 
 			// Initialize streams
 			using var ms = new MemoryStream();
@@ -408,13 +428,11 @@ namespace Nikki.Support.Prostreet.Framework
 					if (temp_attr is ModelTableAttribute table_attr)
 					{
 
-						var code = table_attr.GetHashCode(); // get hash code
-						
-						if (!table_list.TryGetValue(code, out int index)) // check if it already exists
+						if (!table_list.TryGetValue(table_attr, out int index)) // check if it already exists
 						{
 
 							table_attr.Index = count; // if no, set new index, increment count
-							table_list[code] = count++;
+							table_list[table_attr] = count++;
 							table_attr.WriteStruct(bw, string_dict); // write struct
 						
 						}
@@ -470,12 +488,11 @@ namespace Nikki.Support.Prostreet.Framework
 			return this.Count;
 		}
 
-		private int MakeCPPartList(Dictionary<int, int> offset_dict, out byte[] cppart_buffer)
+		private int MakeCPPartList(Dictionary<Parts.CarParts.RealCarPart, int> offset_dict, out byte[] cppart_buffer)
 		{
 			// Initialize stack
 			cppart_buffer = null;
 			int length = 0;
-			int empty = String.Empty.GetHashCode();
 			const ushort negative = 0xFFFF;
 
 			// Initialize streams
@@ -497,7 +514,7 @@ namespace Nikki.Support.Prostreet.Framework
 
 					// Write attribute offset
 					if (realpart.Attributes.Count == 0) bw.Write(negative);
-					else bw.Write((ushort)offset_dict[realpart.GetHashCode()]);
+					else bw.Write((ushort)offset_dict[realpart]);
 
 					bw.WriteBytes(0, 0xC);
 
@@ -518,7 +535,7 @@ namespace Nikki.Support.Prostreet.Framework
 		private int MakeCustomAttrList(out byte[] custattr_buffer)
 		{
 			custattr_buffer = null;
-			var map = new Dictionary<int, CustomAttribute>();
+			var map = new Dictionary<CustomAttribute, CustomAttribute>();
 			using var ms = new MemoryStream();
 			using var bw = new BinaryWriter(ms);
 
@@ -538,8 +555,7 @@ namespace Nikki.Support.Prostreet.Framework
 						{
 
 							var custom = attrib as CustomAttribute;
-							var code = custom.GetHashCode();
-							if (!map.ContainsKey(code)) map.Add(code, custom);
+							if (!map.ContainsKey(custom)) map.Add(custom, custom);
 
 						}
 

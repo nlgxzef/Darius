@@ -1,5 +1,5 @@
-﻿using System.Collections.Generic;
-using Nikki.Reflection.Enum;
+﻿using Nikki.Reflection.Enum;
+using System.Collections.Generic;
 
 
 

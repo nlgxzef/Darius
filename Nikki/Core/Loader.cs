@@ -1,10 +1,10 @@
-﻿using System;
-using System.IO;
-using System.Collections.Generic;
-using Nikki.Utils;
+﻿using CoreExtensions.IO;
 using Nikki.Reflection.Abstract;
 using Nikki.Support.Shared.Class;
-using CoreExtensions.IO;
+using Nikki.Utils;
+using System;
+using System.Collections.Generic;
+using System.IO;
 
 
 
@@ -228,7 +228,8 @@ namespace Nikki.Core
 				foreach (var record in str.GetRecords())
 				{
 			
-					record.Text.BinHash();
+					// Keys are hashes of what is in the file, packed in the games with a set per language
+					(str.HasOwnCharset ? record.Text : record.GetRawText()).BinHash();
 			
 				}
 			

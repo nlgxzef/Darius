@@ -1,9 +1,10 @@
-﻿using System;
-using System.IO;
-using System.Collections.Generic;
-using Nikki.Core;
+﻿using Nikki.Core;
 using Nikki.Reflection.Enum;
 using Nikki.Reflection.Interface;
+using Nikki.Support.Shared.Parts.STRParts;
+using System;
+using System.Collections.Generic;
+using System.IO;
 
 
 
@@ -34,6 +35,48 @@ namespace Nikki.Reflection.Abstract
         /// </summary>
         public FileBase() => this.Managers = new List<IManager>();
 
+        private string _languageFile;
+
+        /// <summary>
+        /// Character set for the strings of this file, in the games that don't keep one inside each STRBlock.
+        /// </summary>
+        internal Charset Charset { get; private set; }
+
+        /// <summary>
+        /// Language of this file, or its name if it doesn't start with one.
+        /// </summary>
+        internal string Language { get; private set; }
+
+        /// <summary>
+        /// Chooses the character set by the file's real path. To call before loading, and for a new file. The set
+        /// stays until this is called again or the file has a histogram of its own.
+        /// </summary>
+        /// <param name="path">Real path of the file, not a temporary one it is read from or saved to.</param>
+        /// <param name="readPath">Gives the path to read another file of the game from, if not itself.</param>
+        public void SetLanguageFile(string path, Func<string, string> readPath = null)
+        {
+            this._languageFile = path ?? String.Empty;
+            this.Language = LanguageCharsets.GetLanguage(this._languageFile) ?? Path.GetFileNameWithoutExtension(this._languageFile);
+            this.Charset = LanguageCharsets.Find(this.GameINT, this._languageFile, readPath);
+        }
+
+        /// <summary>
+        /// Takes the histogram inside the file that is being loaded, where the game uses it.
+        /// </summary>
+        internal void LoadCharset(BinaryReader br, Options options, Block histograms)
+        {
+            if (this._languageFile is null) this.SetLanguageFile(options.File);
+            if (Block.IsNullOrEmpty(histograms) || !LanguageCharsets.UsesOwn(this.GameINT, this._languageFile)) return;
+
+            br.BaseStream.Position = histograms.Offsets[0] + 4;
+
+            if (br.ReadInt32() < new Charset().Size()) return;
+
+            var own = Charset.Read(br);
+            own.Name = this.Language;
+            this.Charset = own;
+        }
+
         /// <summary>
         /// Loads all data in the database using options passed.
         /// </summary>
@@ -44,7 +87,7 @@ namespace Nikki.Reflection.Abstract
         /// Saves all data in the database using options passed.
         /// </summary>
         /// <param name="options"><see cref="Options"/> that are used to save data.</param>
-        public abstract void Save(Options options);
+        public abstract string Save(Options options);
 
         /// <summary>
         /// Exports collection by writing its data to a <see cref="BinaryWriter"/> provided.

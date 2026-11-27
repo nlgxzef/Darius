@@ -5,7 +5,6 @@ using Nikki.Utils;
 
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Security.AccessControl;
 using System.Text.RegularExpressions;
 
 
@@ -21,6 +20,19 @@ namespace Nikki.Support.Shared.Parts.CarParts
 		/// Name of this <see cref="RealCarPart"/>.
 		/// </summary>
 		public abstract string PartName { get; }
+
+		/// <summary>
+		/// Name endscript commands find this part by: its label in Underground 1, Underground 2 and Most Wanted, and
+		/// in Carbon, ProStreet and Undercover the name built from its part name attributes, as the games build it.
+		/// </summary>
+		[Browsable(false)]
+		public abstract string ScriptName { get; }
+
+		/// <summary>
+		/// Gives a part the name endscript commands find it by (see <see cref="ScriptName"/>).
+		/// </summary>
+		/// <param name="name">Name to give.</param>
+		public abstract void SetScriptName(string name);
 
 		/// <summary>
 		/// <see cref="DBModelPart"/> to which this instance belongs to.

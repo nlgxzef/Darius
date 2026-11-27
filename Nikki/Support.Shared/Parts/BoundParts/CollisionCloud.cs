@@ -1,9 +1,9 @@
-﻿using System.IO;
-using System.Collections.Generic;
+﻿using CoreExtensions.Conversions;
 using Nikki.Reflection.Abstract;
-using Nikki.Support.Shared.Class;
 using Nikki.Reflection.Attributes;
-using CoreExtensions.Conversions;
+using Nikki.Support.Shared.Class;
+using System.Collections.Generic;
+using System.IO;
 
 
 

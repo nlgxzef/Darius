@@ -1,7 +1,7 @@
-﻿using System.IO;
-using System.Collections.Generic;
+﻿using Nikki.Reflection.Abstract;
 using Nikki.Reflection.Enum;
-using Nikki.Reflection.Abstract;
+using System.Collections.Generic;
+using System.IO;
 
 
 
@@ -42,7 +42,7 @@ namespace Nikki.Support.Shared.Parts.CarParts
 		/// </summary>
 		/// <param name="bw"><see cref="BinaryWriter"/> to write with.</param>
 		/// <param name="string_dict">Dictionary with string HashCodes and their offsets.</param>
-		public abstract void Assemble(BinaryWriter bw, Dictionary<int, int> string_dict);
+		public abstract void Assemble(BinaryWriter bw, Dictionary<string, int> string_dict);
 
 		/// <summary>
 		/// Creates a plain copy of the objects that contains same values.

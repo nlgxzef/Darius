@@ -1,11 +1,11 @@
-﻿using System;
-using System.IO;
-using Nikki.Core;
-using Nikki.Reflection.Enum;
+﻿using Nikki.Core;
 using Nikki.Reflection.Abstract;
+using Nikki.Reflection.Enum;
 using Nikki.Reflection.Interface;
 using Nikki.Support.Underground1.Class;
 using Nikki.Support.Underground1.Framework;
+using System;
+using System.IO;
 
 
 
@@ -177,11 +177,12 @@ namespace Nikki.Support.Underground1
 		/// Saves all data in the database using options passed.
 		/// </summary>
 		/// <param name="options"><see cref="Options"/> that are used to save data.</param>
-		public override void Save(Options options)
+		public override string Save(Options options)
 		{
 			using var saver = new DatabaseSaver(options, this);
 			saver.Invoke();
-		}
+            return null;
+        }
 
 		/// <summary>
 		/// Exports collection by writing its data to a <see cref="BinaryWriter"/> provided.

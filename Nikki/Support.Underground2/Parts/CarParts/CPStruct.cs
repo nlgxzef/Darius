@@ -1,12 +1,12 @@
-﻿using System;
-using System.IO;
-using System.Diagnostics;
-using System.Collections.Generic;
-using Nikki.Utils;
-using Nikki.Reflection.Enum;
+﻿using CoreExtensions.IO;
 using Nikki.Reflection.Abstract;
 using Nikki.Reflection.Attributes;
-using CoreExtensions.IO;
+using Nikki.Reflection.Enum;
+using Nikki.Utils;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
 
 
 
@@ -379,11 +379,10 @@ namespace Nikki.Support.Underground2.Parts.CarParts
 		/// </summary>
 		/// <param name="bw"><see cref="BinaryWriter"/> to write with.</param>
 		/// <param name="string_dict">Dictionary with string HashCodes and their offsets.</param>
-		public override void Assemble(BinaryWriter bw, Dictionary<int, int> string_dict)
+		public override void Assemble(BinaryWriter bw, Dictionary<string, int> string_dict)
 		{
 			uint negative = 0xFFFFFFFF;
 			int negint32 = -1;
-			int empty = String.Empty.GetHashCode();
 
 			if (this.Templated == eBoolean.True)
 			{
@@ -392,39 +391,39 @@ namespace Nikki.Support.Underground2.Parts.CarParts
 
 				bw.Write(this.ConcatenatorExists == eBoolean.False
 					? (ushort)negint32
-					: (ushort)string_dict[this.Concatenator?.GetHashCode() ?? empty]);
+					: (ushort)string_dict[this.Concatenator ?? String.Empty]);
 
 				bw.Write(this.Geometry0LodAExists == eBoolean.False
 					? negint32
-					: string_dict[this.Geometry0LodA?.GetHashCode() ?? empty]);
+					: string_dict[this.Geometry0LodA ?? String.Empty]);
 
 				bw.Write(this.Geometry0LodBExists == eBoolean.False
 					? negint32
-					: string_dict[this.Geometry0LodB?.GetHashCode() ?? empty]);
+					: string_dict[this.Geometry0LodB ?? String.Empty]);
 
 				bw.Write(this.Geometry0LodCExists == eBoolean.False
 					? negint32
-					: string_dict[this.Geometry0LodC?.GetHashCode() ?? empty]);
+					: string_dict[this.Geometry0LodC ?? String.Empty]);
 
 				bw.Write(this.Geometry0LodDExists == eBoolean.False
 					? negint32
-					: string_dict[this.Geometry0LodD?.GetHashCode() ?? empty]);
+					: string_dict[this.Geometry0LodD ?? String.Empty]);
 
 				bw.Write(this.Geometry1LodAExists == eBoolean.False
 					? negint32
-					: string_dict[this.Geometry1LodA?.GetHashCode() ?? empty]);
+					: string_dict[this.Geometry1LodA ?? String.Empty]);
 
 				bw.Write(this.Geometry1LodBExists == eBoolean.False
 					? negint32
-					: string_dict[this.Geometry1LodB?.GetHashCode() ?? empty]);
+					: string_dict[this.Geometry1LodB ?? String.Empty]);
 
 				bw.Write(this.Geometry1LodCExists == eBoolean.False
 					? negint32
-					: string_dict[this.Geometry1LodC?.GetHashCode() ?? empty]);
+					: string_dict[this.Geometry1LodC ?? String.Empty]);
 
 				bw.Write(this.Geometry1LodDExists == eBoolean.False
 					? negint32
-					: string_dict[this.Geometry1LodD?.GetHashCode() ?? empty]);
+					: string_dict[this.Geometry1LodD ?? String.Empty]);
 
 			}
 			else

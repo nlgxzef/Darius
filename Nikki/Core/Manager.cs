@@ -1,15 +1,15 @@
-﻿using System;
-using System.IO;
-using System.Diagnostics;
+﻿using CoreExtensions.Management;
+using Nikki.Reflection.Abstract;
+using Nikki.Reflection.Attributes;
+using Nikki.Reflection.Enum;
+using Nikki.Reflection.Exception;
+using Nikki.Reflection.Interface;
+using Nikki.Utils;
+using System;
 using System.Collections;
 using System.Collections.Generic;
-using Nikki.Utils;
-using Nikki.Reflection.Enum;
-using Nikki.Reflection.Abstract;
-using Nikki.Reflection.Interface;
-using Nikki.Reflection.Exception;
-using Nikki.Reflection.Attributes;
-using CoreExtensions.Management;
+using System.Diagnostics;
+using System.IO;
 
 
 
@@ -290,14 +290,12 @@ namespace Nikki.Core
 					}
 
 					this._collections = data;
-					ForcedX.GCCollect();
 
 				}
 				else
 				{
 
 					this._collections = this._empty;
-					ForcedX.GCCollect();
 
 				}
 			}
@@ -1425,7 +1423,7 @@ namespace Nikki.Core
 			if (this.IsReadOnly)
 			{
 
-				throw new Exception("Unable to add collection because manager is read-only");
+				throw new Exception("Unable to add or remove collections because manager is read-only");
 
 			}
 		}

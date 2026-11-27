@@ -1,7 +1,10 @@
-﻿using System.IO;
+﻿using CoreExtensions.IO;
 using Nikki.Core;
 using Nikki.Reflection.Enum;
-using CoreExtensions.IO;
+using System.IO;
+using System.Buffers.Binary;
+using System.Text;
+using System;
 
 
 
@@ -23,20 +26,27 @@ namespace Nikki.Utils
 			if (diff != alignment) br.BaseStream.Position += diff;
 		}
 
-		public static void AlignWriter(this BinaryWriter bw, int alignment, long absOffset = 0)
+		public static void AlignWriter(this BinaryWriter bw, int alignment, long reference = 0, byte pattern = (byte)0x11)
 		{
-			var offset = absOffset + bw.BaseStream.Position;
+			var offset = bw.BaseStream.Position - reference;
 			var diff = alignment - (offset % alignment);
 			if (diff == alignment) diff = 0;
-			for (int i = 0; i < diff; ++i) bw.Write((byte)0x11);
+			for (int i = 0; i < diff; ++i) bw.Write(pattern);
 		}
 
-		public static void AlignWriterPow2(this BinaryWriter bw, int alignment, long absOffset = 0)
+        public static void FastAlignWriter(this BinaryWriter bw, int alignment, long reference = 0) {
+            var offset = bw.BaseStream.Position - reference;
+            var diff = alignment - (offset % alignment);
+            if (diff == alignment) return;
+			bw.BaseStream.Position += diff;
+        }
+
+        public static void AlignWriterPow2(this BinaryWriter bw, int alignment, long reference = 0, byte pattern = (byte)0x11)
 		{
-			var offset = absOffset + bw.BaseStream.Position;
+			var offset = bw.BaseStream.Position - reference;
 			var diff = alignment - (offset & (alignment - 1));
 			if (diff == alignment) diff = 0;
-			for (int i = 0; i < diff; ++i) bw.Write((byte)0x11);
+			for (int i = 0; i < diff; ++i) bw.Write(pattern);
 		}
 
 		public static void GeneratePadding(this BinaryWriter bw, string mark, Alignment alignment)
@@ -188,4 +198,132 @@ namespace Nikki.Utils
 
 		}
 	}
+
+
+
+
+
+
+    // Source - https://stackoverflow.com/a/65669848
+    // Posted by Mahmoud Ali
+    // Retrieved 2026-10-04, License - CC BY-SA 4.0
+
+    public enum Endianness {
+        Little,
+        Big,
+    }
+    public class EndiannessAwareBinaryReader : BinaryReader {
+
+        public Endianness _endianness = Endianness.Little;
+
+        public EndiannessAwareBinaryReader(Stream input) : base(input) {
+        }
+
+        public EndiannessAwareBinaryReader(Stream input, Encoding encoding) : base(input, encoding) {
+        }
+
+        public EndiannessAwareBinaryReader(Stream input, Encoding encoding, bool leaveOpen) : base(
+            input, encoding, leaveOpen) {
+        }
+
+        public EndiannessAwareBinaryReader(Stream input, Endianness endianness) : base(input) {
+            _endianness = endianness;
+        }
+
+        public EndiannessAwareBinaryReader(Stream input, Encoding encoding, Endianness endianness) :
+            base(input, encoding) {
+            _endianness = endianness;
+        }
+
+        public EndiannessAwareBinaryReader(Stream input, Encoding encoding, bool leaveOpen,
+            Endianness endianness) : base(input, encoding, leaveOpen) {
+            _endianness = endianness;
+        }
+
+        public override short ReadInt16() => ReadInt16(_endianness);
+
+        public override int ReadInt32() => ReadInt32(_endianness);
+
+        public override long ReadInt64() => ReadInt64(_endianness);
+
+        public override ushort ReadUInt16() => ReadUInt16(_endianness);
+
+        public override uint ReadUInt32() => ReadUInt32(_endianness);
+
+        public override ulong ReadUInt64() => ReadUInt64(_endianness);
+
+        public override float ReadSingle() => BitConverter.Int32BitsToSingle(ReadInt32(_endianness));
+
+        public override double ReadDouble() => BitConverter.Int64BitsToDouble(ReadInt64(_endianness));
+
+        // Reads as many bytes as fit, or until the stream ends, the way ReadBytes does, without allocating an array
+        private Span<byte> Fill(Span<byte> buffer)
+        {
+            int total = 0;
+
+            while (total < buffer.Length)
+            {
+                int read = this.Read(buffer.Slice(total));
+                if (read == 0) break;
+                total += read;
+            }
+
+            return buffer.Slice(0, total);
+        }
+
+        public short ReadInt16(Endianness endianness)
+        {
+            Span<byte> buffer = stackalloc byte[sizeof(short)];
+            var bytes = this.Fill(buffer);
+            return endianness == Endianness.Little
+                ? BinaryPrimitives.ReadInt16LittleEndian(bytes)
+                : BinaryPrimitives.ReadInt16BigEndian(bytes);
+        }
+
+        public int ReadInt32(Endianness endianness)
+        {
+            Span<byte> buffer = stackalloc byte[sizeof(int)];
+            var bytes = this.Fill(buffer);
+            return endianness == Endianness.Little
+                ? BinaryPrimitives.ReadInt32LittleEndian(bytes)
+                : BinaryPrimitives.ReadInt32BigEndian(bytes);
+        }
+
+        public long ReadInt64(Endianness endianness)
+        {
+            Span<byte> buffer = stackalloc byte[sizeof(long)];
+            var bytes = this.Fill(buffer);
+            return endianness == Endianness.Little
+                ? BinaryPrimitives.ReadInt64LittleEndian(bytes)
+                : BinaryPrimitives.ReadInt64BigEndian(bytes);
+        }
+
+        public ushort ReadUInt16(Endianness endianness)
+        {
+            Span<byte> buffer = stackalloc byte[sizeof(ushort)];
+            var bytes = this.Fill(buffer);
+            return endianness == Endianness.Little
+                ? BinaryPrimitives.ReadUInt16LittleEndian(bytes)
+                : BinaryPrimitives.ReadUInt16BigEndian(bytes);
+        }
+
+        public uint ReadUInt32(Endianness endianness)
+        {
+            Span<byte> buffer = stackalloc byte[sizeof(uint)];
+            var bytes = this.Fill(buffer);
+            return endianness == Endianness.Little
+                ? BinaryPrimitives.ReadUInt32LittleEndian(bytes)
+                : BinaryPrimitives.ReadUInt32BigEndian(bytes);
+        }
+
+        public ulong ReadUInt64(Endianness endianness)
+        {
+            Span<byte> buffer = stackalloc byte[sizeof(ulong)];
+            var bytes = this.Fill(buffer);
+            return endianness == Endianness.Little
+                ? BinaryPrimitives.ReadUInt64LittleEndian(bytes)
+                : BinaryPrimitives.ReadUInt64BigEndian(bytes);
+        }
+    }
+
 }

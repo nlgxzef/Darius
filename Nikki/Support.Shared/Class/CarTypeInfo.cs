@@ -1,12 +1,12 @@
-﻿using System;
-using System.IO;
-using System.ComponentModel;
-using Nikki.Core;
-using Nikki.Utils;
-using Nikki.Reflection.Enum;
+﻿using Nikki.Core;
 using Nikki.Reflection.Abstract;
-using Nikki.Reflection.Interface;
 using Nikki.Reflection.Attributes;
+using Nikki.Reflection.Enum;
+using Nikki.Reflection.Interface;
+using Nikki.Utils;
+using System;
+using System.ComponentModel;
+using System.IO;
 
 
 
@@ -335,96 +335,6 @@ namespace Nikki.Support.Shared.Class
         [MemoryCastable()]
         [Category("Secondary")]
         public float SteeringWheelRenderingW { get; set; }
-
-        /// <summary>
-        /// 
-        /// </summary>
-        [AccessModifiable()]
-        [StaticModifiable()]
-        [MemoryCastable()]
-        [Category("Secondary")]
-        public byte MaxInstances1 { get; set; }
-
-        /// <summary>
-        /// 
-        /// </summary>
-        [AccessModifiable()]
-        [StaticModifiable()]
-        [MemoryCastable()]
-        [Category("Secondary")]
-        public byte MaxInstances2 { get; set; }
-
-        /// <summary>
-        /// 
-        /// </summary>
-        [AccessModifiable()]
-        [StaticModifiable()]
-        [MemoryCastable()]
-        [Category("Secondary")]
-        public byte MaxInstances3 { get; set; }
-
-        /// <summary>
-        /// 
-        /// </summary>
-        [AccessModifiable()]
-        [StaticModifiable()]
-        [MemoryCastable()]
-        [Category("Secondary")]
-        public byte MaxInstances4 { get; set; }
-
-        /// <summary>
-        /// 
-        /// </summary>
-        [AccessModifiable()]
-        [StaticModifiable()]
-        [MemoryCastable()]
-        [Category("Secondary")]
-        public byte MaxInstances5 { get; set; }
-
-        /// <summary>
-        /// 
-        /// </summary>
-        [AccessModifiable()]
-        [StaticModifiable()]
-        [MemoryCastable()]
-        [Category("Secondary")]
-        public byte KeepLoaded1 { get; set; }
-
-        /// <summary>
-        /// 
-        /// </summary>
-        [AccessModifiable()]
-        [StaticModifiable()]
-        [MemoryCastable()]
-        [Category("Secondary")]
-        public byte KeepLoaded2 { get; set; }
-
-        /// <summary>
-        /// 
-        /// </summary>
-        [AccessModifiable()]
-        [StaticModifiable()]
-        [MemoryCastable()]
-        [Category("Secondary")]
-        public byte KeepLoaded3 { get; set; }
-
-        /// <summary>
-        /// 
-        /// </summary>
-        [AccessModifiable()]
-        [StaticModifiable()]
-        [MemoryCastable()]
-        [Category("Secondary")]
-        public byte KeepLoaded4 { get; set; }
-
-        /// <summary>
-        /// 
-        /// </summary>
-        [AccessModifiable()]
-        [StaticModifiable()]
-        [MemoryCastable()]
-        [Category("Secondary")]
-        public byte KeepLoaded5 { get; set; }
 
         /// <summary>
         /// 

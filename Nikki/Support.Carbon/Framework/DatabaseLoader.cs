@@ -1,11 +1,11 @@
-﻿using System;
-using System.IO;
-using System.Collections.Generic;
-using Nikki.Core;
-using Nikki.Utils;
-using Nikki.Reflection.Enum;
-using CoreExtensions.IO;
+﻿using CoreExtensions.IO;
 using CoreExtensions.Management;
+using Nikki.Core;
+using Nikki.Reflection.Enum;
+using Nikki.Utils;
+using System;
+using System.Collections.Generic;
+using System.IO;
 
 
 
@@ -30,11 +30,13 @@ namespace Nikki.Support.Carbon.Framework
 		private Block presetrides;
 		private Block presetskins;
 		private Block slottypes;
+		private Block histograms;
 		private Block strblocks;
 		private Block suninfos;
 		private Block tpkblocks;
 		private Block tracks;
 		private Block vectorvinyls;
+		private Block vinylalignments;
 
 		public DatabaseLoader(Options options, Datamap db)
 		{
@@ -51,8 +53,10 @@ namespace Nikki.Support.Carbon.Framework
 			this.suninfos = new Block(BinBlockID.SunInfos);
 			this.tracks = new Block(BinBlockID.Tracks);
 			this.fngroups = new Block(BinBlockID.FEngFiles);
+			this.histograms = new Block(BinBlockID.LangFont);
 			this.strblocks = new Block(BinBlockID.STRBlocks);
 			this.vectorvinyls = new Block(BinBlockID.VinylSystem);
+			this.vinylalignments = new Block(BinBlockID.Vinyl_AlignmentDB);
 			this.slottypes = new Block(BinBlockID.SlotTypes);
 			this.caranimations = new Block(BinBlockID.CarInfoAnimHookup);
 		}
@@ -84,8 +88,6 @@ namespace Nikki.Support.Carbon.Framework
 
 			}
 			#endif
-
-			ForcedX.GCCollect();
 		}
 
 		private bool NeedsDecompression()
@@ -116,6 +118,7 @@ namespace Nikki.Support.Carbon.Framework
 		{
 			this.ReadBlockOffsets(br);
 
+			this._db.LoadCharset(br, this._options, this.histograms);
 			this._db.STRBlocks.Disassemble(br, this.strblocks);
 			this._db.Materials.Disassemble(br, this.materials);
 			this._db.TPKBlocks.Disassemble(br, this.tpkblocks);
@@ -130,6 +133,8 @@ namespace Nikki.Support.Carbon.Framework
 			this._db.SlotTypes.Disassemble(br, this.slottypes);
 			this._db.SlotOverrides.Disassemble(br, this.slottypes);
 			this._db.VectorVinyls.Disassemble(br, this.vectorvinyls);
+			this._db.CarAlignments.Disassemble(br, this.vinylalignments);
+			this._db.VinylAlignments.Disassemble(br, this.vinylalignments);
 			this.ProcessCarAnimations(br);
 		}
 
@@ -228,6 +233,10 @@ namespace Nikki.Support.Carbon.Framework
 						this.tracks.Offsets.Add(off);
 						goto default;
 
+					case BinBlockID.LangFont:
+						this.histograms.Offsets.Add(off);
+						goto default;
+
 					case BinBlockID.STRBlocks:
 						this.strblocks.Offsets.Add(off);
 						goto default;
@@ -243,6 +252,10 @@ namespace Nikki.Support.Carbon.Framework
 
 					case BinBlockID.VinylSystem:
 						this.vectorvinyls.Offsets.Add(off);
+						goto default;
+
+					case BinBlockID.Vinyl_AlignmentDB:
+						this.vinylalignments.Offsets.Add(off);
 						goto default;
 
 					case BinBlockID.CarInfoAnimHookup:

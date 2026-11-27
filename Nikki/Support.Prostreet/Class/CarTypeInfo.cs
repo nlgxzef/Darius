@@ -1,14 +1,14 @@
-﻿using System;
-using System.IO;
-using System.ComponentModel;
+﻿using CoreExtensions.Conversions;
+using CoreExtensions.IO;
 using Nikki.Core;
-using Nikki.Utils;
-using Nikki.Reflection.Enum;
 using Nikki.Reflection.Abstract;
 using Nikki.Reflection.Attributes;
+using Nikki.Reflection.Enum;
 using Nikki.Support.Prostreet.Framework;
-using CoreExtensions.IO;
-using CoreExtensions.Conversions;
+using Nikki.Utils;
+using System;
+using System.ComponentModel;
+using System.IO;
 
 
 
@@ -104,6 +104,96 @@ namespace Nikki.Support.Prostreet.Class
         [MemoryCastable()]
         [Category("Primary")]
         public override string DefaultBasePaint { get; set; } = String.Empty;
+
+        /// <summary>
+        /// 
+        /// </summary>
+        [AccessModifiable()]
+        [StaticModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public byte MaxInstances1 { get; set; }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        [AccessModifiable()]
+        [StaticModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public byte MaxInstances2 { get; set; }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        [AccessModifiable()]
+        [StaticModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public byte MaxInstances3 { get; set; }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        [AccessModifiable()]
+        [StaticModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public byte MaxInstances4 { get; set; }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        [AccessModifiable()]
+        [StaticModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public byte MaxInstances5 { get; set; }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        [AccessModifiable()]
+        [StaticModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public byte KeepLoaded1 { get; set; }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        [AccessModifiable()]
+        [StaticModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public byte KeepLoaded2 { get; set; }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        [AccessModifiable()]
+        [StaticModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public byte KeepLoaded3 { get; set; }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        [AccessModifiable()]
+        [StaticModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public byte KeepLoaded4 { get; set; }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        [AccessModifiable()]
+        [StaticModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public byte KeepLoaded5 { get; set; }
 
         /// <summary>
         /// Represents memory type of the <see cref="CarTypeInfo"/>.

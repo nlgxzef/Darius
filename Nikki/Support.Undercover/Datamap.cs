@@ -1,11 +1,11 @@
-﻿using System;
-using System.IO;
-using Nikki.Core;
-using Nikki.Reflection.Enum;
+﻿using Nikki.Core;
 using Nikki.Reflection.Abstract;
+using Nikki.Reflection.Enum;
 using Nikki.Reflection.Interface;
 using Nikki.Support.Undercover.Class;
 using Nikki.Support.Undercover.Framework;
+using System;
+using System.IO;
 
 
 
@@ -43,8 +43,10 @@ namespace Nikki.Support.Undercover
 			this.Managers.Add(new TPKBlockManager(this));
 			this.Managers.Add(new TrackManager(this));
 			this.Managers.Add(new VectorVinylManager(this));
-			this.Managers.Add(new SkinRegionManager(this));
-		}
+            this.Managers.Add(new SkinRegionManager(this));
+            this.Managers.Add(new VinylMetaDataManager(this));
+            this.Managers.Add(new EventSequenceManager(this));
+        }
 
 		/// <summary>
 		/// <see cref="Manager{T}"/> that manages <see cref="CarTypeInfo"/>.
@@ -202,6 +204,23 @@ namespace Nikki.Support.Undercover
             }
         }
 
+		public VinylMetaDataManager VinylMetaData
+		{
+			get
+			{
+				var mgr = this.GetManager(typeof(VinylMetaDataManager));
+				return mgr == null ? null : mgr as VinylMetaDataManager;
+            }
+		}
+        public EventSequenceManager EventSequence
+        {
+            get
+            {
+                var mgr = this.GetManager(typeof(EventSequenceManager));
+                return mgr == null ? null : mgr as EventSequenceManager;
+            }
+        }
+
         /// <summary>
         /// Loads all data in the database using options passed.
         /// </summary>
@@ -216,10 +235,10 @@ namespace Nikki.Support.Undercover
 		/// Saves all data in the database using options passed.
 		/// </summary>
 		/// <param name="options"><see cref="Options"/> that are used to save data.</param>
-		public override void Save(Options options)
+		public override string Save(Options options)
 		{
 			using var saver = new DatabaseSaver(options, this);
-			saver.Invoke();
+			return saver.Invoke();
 		}
 
 		/// <summary>

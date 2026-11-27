@@ -1,19 +1,19 @@
-﻿using System;
-using System.IO;
-using System.Linq;
-using System.Diagnostics;
-using System.ComponentModel;
-using System.Collections.Generic;
-using Nikki.Utils;
-using Nikki.Reflection.Enum;
-using Nikki.Reflection.Enum.CP;
+﻿using CoreExtensions.Conversions;
+using CoreExtensions.IO;
+using CoreExtensions.Reflection;
+using CoreExtensions.Text;
 using Nikki.Reflection.Abstract;
 using Nikki.Reflection.Attributes;
+using Nikki.Reflection.Enum;
+using Nikki.Reflection.Enum.CP;
 using Nikki.Support.Shared.Parts.CarParts;
-using CoreExtensions.IO;
-using CoreExtensions.Text;
-using CoreExtensions.Reflection;
-using CoreExtensions.Conversions;
+using Nikki.Utils;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
 
 
 
@@ -1065,9 +1065,9 @@ namespace Nikki.Support.Carbon.Attributes
 		/// provided.
 		/// </summary>
 		/// <param name="bw"><see cref="BinaryWriter"/> to write with.</param>
-		/// <param name="string_dict">Dictionary of string HashCodes and their offsets. 
+		/// <param name="string_dict">Dictionary of strings and their offsets. 
 		/// Since it is an Model Table Attribute, this value can be <see langword="null"/>.</param>
-		public override void Assemble(BinaryWriter bw, Dictionary<int, int> string_dict)
+		public override void Assemble(BinaryWriter bw, Dictionary<string, int> string_dict)
 		{
 			bw.Write(this.Key);
 			bw.Write(this.Index);
@@ -1077,12 +1077,11 @@ namespace Nikki.Support.Carbon.Attributes
 		/// Writes struct settings using <see cref="BinaryWriter"/> provided.
 		/// </summary>
 		/// <param name="bw"><see cref="BinaryWriter"/> to write with model table with.</param>
-		/// <param name="string_dict">Dictionary of string HashCodes and their offsets.</param>
-		public void WriteStruct(BinaryWriter bw, Dictionary<int, int> string_dict)
+		/// <param name="string_dict">Dictionary of strings and their offsets.</param>
+		public void WriteStruct(BinaryWriter bw, Dictionary<string, int> string_dict)
 		{
 			uint neguint32 = 0xFFFFFFFF;
 			int negint32 = -1;
-			int empty = String.Empty.GetHashCode();
 
 			if (this.Templated == eBoolean.True)
 			{
@@ -1090,7 +1089,7 @@ namespace Nikki.Support.Carbon.Attributes
 				bw.Write((ushort)1);
 				bw.Write(this.ConcatenatorExists == eBoolean.False
 					? (ushort)negint32
-					: (ushort)string_dict[this.Concatenator?.GetHashCode() ?? empty]);
+					: (ushort)string_dict[this.Concatenator ?? String.Empty]);
 
 				for (int lod = (byte)'A'; lod <= (byte)'E'; ++lod)
 				{
@@ -1103,7 +1102,7 @@ namespace Nikki.Support.Carbon.Attributes
 						var lodexists = (eBoolean)this.GetFastPropertyValue($"{name}Exists");
 						bw.Write(lodexists == eBoolean.False
 							? negint32
-							: string_dict[lodname?.GetHashCode() ?? empty]);
+							: string_dict[lodname ?? String.Empty]);
 
 
 					}
@@ -1181,9 +1180,8 @@ namespace Nikki.Support.Carbon.Attributes
 			foreach (var property in properties)
 			{
 
-				var thisvalue = this.GetFastPropertyValue(property);
-				var othervalue = other.GetFastPropertyValue(property);
-				result &= thisvalue.Equals(othervalue);
+				// As text, like GetHashCode: a null string is the same as an empty one
+				result &= this.GetValue(property) == other.GetValue(property);
 
 			}
 

@@ -1,8 +1,8 @@
-﻿using System;
-using System.IO;
-using System.Collections;
-using Nikki.Core;
+﻿using Nikki.Core;
 using Nikki.Reflection.Enum;
+using System;
+using System.Collections;
+using System.IO;
 
 
 

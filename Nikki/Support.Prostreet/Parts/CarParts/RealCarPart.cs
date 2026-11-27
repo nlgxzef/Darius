@@ -1,19 +1,19 @@
-﻿using System;
-using System.Diagnostics;
-using System.ComponentModel;
-using System.Collections.Generic;
-using System.Text.RegularExpressions;
+﻿using CoreExtensions.Conversions;
+using CoreExtensions.Text;
 using Nikki.Core;
-using Nikki.Utils;
+using Nikki.Reflection.Abstract;
 using Nikki.Reflection.Enum;
 using Nikki.Reflection.Enum.CP;
-using Nikki.Reflection.Abstract;
 using Nikki.Reflection.Exception;
-using Nikki.Support.Prostreet.Class;
 using Nikki.Support.Prostreet.Attributes;
+using Nikki.Support.Prostreet.Class;
 using Nikki.Support.Shared.Parts.CarParts;
-using CoreExtensions.Text;
-using CoreExtensions.Conversions;
+using Nikki.Utils;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Text.RegularExpressions;
 
 
 
@@ -39,6 +39,23 @@ namespace Nikki.Support.Prostreet.Parts.CarParts
 		/// Gets the name of the part using its part offsets.
 		/// </summary>
 		public string NameByPartOffsets => this.GetNameUsingPartOffsets() ?? String.Empty;
+
+		/// <summary>
+		/// Name endscript commands find this part by: <see cref="NameByPartOffsets"/>, which the game builds the same way.
+		/// </summary>
+		[Browsable(false)]
+		public override string ScriptName => this.NameByPartOffsets;
+
+		/// <summary>
+		/// Gives a part the name endscript commands find it by: sets its PART_NAME_BASE_HASH, which names a part
+		/// that has no PART_NAME_SELECTOR.
+		/// </summary>
+		/// <param name="name">Name to give.</param>
+		public override void SetScriptName(string name)
+		{
+			if (this.GetAttribute((uint)eAttribKey.PART_NAME_BASE_HASH) is null) this.AddAttribute((uint)eAttribKey.PART_NAME_BASE_HASH);
+			((KeyAttribute)this.GetAttribute((uint)eAttribKey.PART_NAME_BASE_HASH)).Value = name ?? String.Empty;
+		}
 
 		/// <summary>
 		/// <see cref="DBModelPart"/> to which this instance belongs to.

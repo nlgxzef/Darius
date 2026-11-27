@@ -1,17 +1,17 @@
-﻿using System;
-using System.IO;
-using System.Linq;
-using System.ComponentModel;
-using System.Collections.Generic;
+﻿using CoreExtensions.IO;
+using CoreExtensions.Management;
 using Nikki.Core;
-using Nikki.Utils;
-using Nikki.Utils.EA;
-using Nikki.Reflection.Enum;
 using Nikki.Reflection.Attributes;
+using Nikki.Reflection.Enum;
 using Nikki.Support.Shared.Parts.TPKParts;
 using Nikki.Support.Underground1.Framework;
-using CoreExtensions.IO;
-using CoreExtensions.Management;
+using Nikki.Utils;
+using Nikki.Utils.EA;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.IO;
+using System.Linq;
 
 
 
@@ -202,7 +202,6 @@ namespace Nikki.Support.Underground1.Class
             // Assemble animations if any
             if (this._oldAnimations.AnimSlots.Count > 0) this._oldAnimations.Assemble(bw);
 
-            ForcedX.GCCollect();
         }
 
         private void AssembleDecompressed(BinaryWriter bw)

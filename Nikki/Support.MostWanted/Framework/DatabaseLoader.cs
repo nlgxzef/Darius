@@ -1,11 +1,11 @@
-﻿using System;
-using System.IO;
-using System.Collections.Generic;
-using Nikki.Core;
-using Nikki.Utils;
-using Nikki.Reflection.Enum;
-using CoreExtensions.IO;
+﻿using CoreExtensions.IO;
 using CoreExtensions.Management;
+using Nikki.Core;
+using Nikki.Reflection.Enum;
+using Nikki.Utils;
+using System;
+using System.Collections.Generic;
+using System.IO;
 
 
 
@@ -80,8 +80,6 @@ namespace Nikki.Support.MostWanted.Framework
 
 			}
 			#endif
-
-			ForcedX.GCCollect();
 		}
 
 		private bool NeedsDecompression()

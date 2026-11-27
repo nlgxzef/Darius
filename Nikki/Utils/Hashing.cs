@@ -1,8 +1,8 @@
-﻿using System;
-using System.Text;
+﻿using CoreExtensions.Text;
 using Nikki.Core;
 using Nikki.Reflection;
-using CoreExtensions.Text;
+using System;
+using System.Text;
 
 
 
@@ -83,8 +83,20 @@ namespace Nikki.Utils
         /// <returns>Vlt Memory Hash of the string as an unsigned integer.</returns>
         public static uint VltHash(this string value)
         {
-            if (String.IsNullOrWhiteSpace(value)) return 0;
             if (value == BaseArguments.NULL) return 0;
+            return value.VltHashRaw();
+        }
+
+        /// <summary>
+        /// Hashes string passed and returns its vault hash. Unlike <see cref="VltHash(string)"/>,
+        /// the literal string "NULL" is hashed as-is instead of returning 0
+        /// (EventSequence data stores real "NULL" vault hashes).
+        /// </summary>
+        /// <param name="value">String to be hashed.</param>
+        /// <returns>Vlt Memory Hash of the string as an unsigned integer.</returns>
+        public static uint VltHashRaw(this string value)
+        {
+            if (String.IsNullOrWhiteSpace(value)) return 0;
             if (value.TryHexStringToUInt32(out var hex)) return hex;
 
             var arr = value.GetBytes();

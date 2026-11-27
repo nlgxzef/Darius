@@ -1,11 +1,11 @@
-﻿using System;
-using System.IO;
+﻿using CoreExtensions.IO;
 using Nikki.Core;
-using Nikki.Utils;
 using Nikki.Reflection.Enum;
 using Nikki.Reflection.Exception;
 using Nikki.Support.Underground1.Class;
-using CoreExtensions.IO;
+using Nikki.Utils;
+using System;
+using System.IO;
 
 
 
@@ -215,8 +215,9 @@ namespace Nikki.Support.Underground1.Framework
 			header.Read(br);
 
 			var collection = new CarTypeInfo();
+			var plain = header.ID != BinBlockID.Nikki;
 
-			if (header.ID != BinBlockID.Nikki)
+			if (plain)
 			{
 
 				br.BaseStream.Position = position;
@@ -263,6 +264,7 @@ namespace Nikki.Support.Underground1.Framework
 
 					case SerializeType.Synchronize:
 					case SerializeType.Override:
+						if (plain) collection.CopyCarSkins(this[index]); // they are not in a plain export
 						collection.Manager = this;
 						this.Replace(collection, index);
 						break;

@@ -1,9 +1,9 @@
-﻿using System.IO;
-using System.Diagnostics;
-using System.Collections.Generic;
+﻿using Nikki.Reflection.Abstract;
 using Nikki.Reflection.Enum;
-using Nikki.Reflection.Abstract;
 using Nikki.Support.Shared.Class;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
 
 
 
@@ -38,8 +38,8 @@ namespace Nikki.Support.Shared.Parts.CarParts
 		/// provided.
 		/// </summary>
 		/// <param name="bw"><see cref="BinaryWriter"/> to write with.</param>
-		/// <param name="string_dict">Dictionary of string HashCodes and their offsets.</param>
-		public abstract void Assemble(BinaryWriter bw, Dictionary<int, int> string_dict);
+		/// <param name="string_dict">Dictionary of strings and their offsets.</param>
+		public abstract void Assemble(BinaryWriter bw, Dictionary<string, int> string_dict);
 
 		/// <summary>
 		/// Serializes instance into a byte array and stores it in the file provided.

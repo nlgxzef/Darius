@@ -1,15 +1,16 @@
-﻿using System.IO;
-using System.ComponentModel;
-using System.Collections.Generic;
+﻿using CoreExtensions.Conversions;
+using CoreExtensions.IO;
 using Nikki.Core;
-using Nikki.Utils;
-using Nikki.Reflection.Enum;
 using Nikki.Reflection.Abstract;
 using Nikki.Reflection.Attributes;
+using Nikki.Reflection.Enum;
 using Nikki.Support.Undercover.Framework;
 using Nikki.Support.Undercover.Parts.BoundParts;
-using CoreExtensions.IO;
-using CoreExtensions.Conversions;
+using Nikki.Utils;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.IO;
+using System;
 
 
 
@@ -558,9 +559,18 @@ namespace Nikki.Support.Undercover.Class
 		/// </summary>
 		/// <param name="br"><see cref="BinaryReader"/> to read <see cref="Collision"/> with.</param>
 		public override void Disassemble(BinaryReader br)
-		{
+		{ //very badly read, see UCGT Collisions Editor
 			this._start = (int)br.BaseStream.Position;
-			br.BaseStream.Position += 0x34; // skip ID, size, alignment and common stuff between 0x10 - 0x34
+            uint ID = br.ReadUInt32();
+            int size = br.ReadInt32();
+            br.BaseStream.Position += 0x28; // skip ID, size, alignment and common stuff between 0x10 - 0x34
+
+			if (br.ReadUInt32() > 0x1000000) {
+				Console.Error.WriteLine("Unable to read big-endian Xbox 360 collisions!");
+                br.BaseStream.Position = _start + size + 8;
+                return;
+			}
+
 			this._localFixUpsOffset = br.ReadInt32() + this._start + 0x40;
 			this._virtualFixUpsOffset = br.ReadInt32() + this._start + 0x40;
 			this._endOffset = br.ReadInt32() + this._start + 0x40;

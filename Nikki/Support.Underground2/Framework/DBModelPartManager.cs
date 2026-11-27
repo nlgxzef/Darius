@@ -1,15 +1,15 @@
-﻿using System;
-using System.IO;
-using System.Linq;
-using System.Collections.Generic;
+﻿using CoreExtensions.IO;
 using Nikki.Core;
-using Nikki.Utils;
 using Nikki.Reflection.Enum;
 using Nikki.Reflection.Exception;
-using Nikki.Support.Underground2.Class;
-using Nikki.Support.Underground2.Attributes;
 using Nikki.Support.Shared.Parts.CarParts;
-using CoreExtensions.IO;
+using Nikki.Support.Underground2.Attributes;
+using Nikki.Support.Underground2.Class;
+using Nikki.Utils;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 
 
 
@@ -65,6 +65,11 @@ namespace Nikki.Support.Underground2.Framework
 			this.Alignment = new Alignment(0x4, Alignment.AlignmentType.Actual);
 		}
 
+		/// <summary>
+		/// Size in WORDs of all unique attribute tables of the last save.
+		/// </summary>
+		internal int AttributeTablesSize { get; private set; }
+
 		#region Private Assemble
 
 		private byte[] MakeHeader(int attribcount, int modelcount, int structcount, int partcount)
@@ -92,20 +97,19 @@ namespace Nikki.Support.Underground2.Framework
 			return result;
 		}
 
-		private Dictionary<int, int> MakeStringList(string mark, out byte[] string_buffer)
+		private Dictionary<string, int> MakeStringList(string mark, out byte[] string_buffer)
 		{
 			// Prepare stack
-			var string_dict = new Dictionary<int, int>();
+			var string_dict = new Dictionary<string, int>();
 			string_buffer = null;
 			int length = 0;
-			int empty = String.Empty.GetHashCode();
 
 			// Initialize streams
 			using var ms = new MemoryStream();
 			using var bw = new BinaryWriter(ms);
 
 			// Fill empty string in the beginning
-			string_dict[empty] = 1;
+			string_dict[String.Empty] = 1;
 			length += 0x28;
 			bw.Write(0);
 			bw.Write(0);
@@ -115,7 +119,7 @@ namespace Nikki.Support.Underground2.Framework
 			var Inject = new Func<string, int, int>((value, len) =>
 			{
 				
-				int key = value?.GetHashCode() ?? empty; // null = String.Empty in this case
+				var key = value ?? String.Empty; // null = String.Empty in this case
 				
 				if (!string_dict.ContainsKey(key)) // skip if string is in the dictionary
 				{
@@ -208,14 +212,13 @@ namespace Nikki.Support.Underground2.Framework
 			return string_dict;
 		}
 
-		private Dictionary<int, int> MakeOffsetList(Dictionary<int, int> attrib_dict, out byte[] offset_buffer)
+		private Dictionary<Parts.CarParts.RealCarPart, int> MakeOffsetList(Dictionary<CPAttribute, int> attrib_dict, out byte[] offset_buffer)
 		{
 			// Initialize stack
-			var offset_map = new Dictionary<int, int>();  // CPOffset to AttribOffset
-			var offset_dict = new Dictionary<int, int>(); // RealCarPart to AttribOffset
+			var offset_map = new Dictionary<CPOffset, int>(); // table to its offset: equal tables are written once
+			var offset_dict = new Dictionary<Parts.CarParts.RealCarPart, int>(ReferenceKeys<Parts.CarParts.RealCarPart>.Instance); // each part to the offset of its table
 			offset_buffer = null;
 			int length = 0;
-			int key = 0;
 
 			// Initialize streams
 			using var ms = new MemoryStream();
@@ -233,7 +236,7 @@ namespace Nikki.Support.Underground2.Framework
 					if (realpart.Attributes.Count == 0)
 					{
 					
-						offset_dict[realpart.GetHashCode()] = -1;
+						offset_dict[realpart] = -1;
 						continue;
 					
 					}
@@ -244,17 +247,15 @@ namespace Nikki.Support.Underground2.Framework
 					foreach (var attrib in realpart.Attributes)
 					{
 					
-						var index = attrib_dict[attrib.GetHashCode()]; // get index
+						var index = attrib_dict[attrib]; // get index
 						offset.AttribOffsets.Add((ushort)index);       // add to CPOffset
 					
 					}
 
-					key = offset.GetHashCode();
-					
-					if (!offset_map.ContainsKey(key)) // if CPOffset exists, skip
+					if (!offset_map.ContainsKey(offset)) // if CPOffset exists, skip
 					{
 					
-						offset_map[key] = length; // write length to map
+						offset_map[offset] = length; // write length to map
 						bw.Write((ushort)offset.AttribOffsets.Count); // write count
 
 						foreach (var attrib in offset.AttribOffsets)  // write all attributes
@@ -268,11 +269,13 @@ namespace Nikki.Support.Underground2.Framework
 					
 					}
 
-					offset_dict[realpart.GetHashCode()] = offset_map[key]; // store to main map
+					offset_dict[realpart] = offset_map[offset]; // store to main map
 				
 				}
 			
 			}
+
+			this.AttributeTablesSize = length;
 
 			// Return prepared dictionary
 			var dif = 0x10 - ((int)ms.Length + 0xC) % 0x10;
@@ -282,13 +285,12 @@ namespace Nikki.Support.Underground2.Framework
 			return offset_dict;
 		}
 
-		private Dictionary<int, int> MakeAttribList(Dictionary<int, int> string_dict, out byte[] attrib_buffer)
+		private Dictionary<CPAttribute, int> MakeAttribList(Dictionary<string, int> string_dict, out byte[] attrib_buffer)
 		{
 			// Initialize stack
-			var attrib_list = new Dictionary<int, int>();
+			var attrib_list = new Dictionary<CPAttribute, int>();
 			attrib_buffer = null;
 			int length = 0;
-			int key = 0;
 
 			// Initialize attrib stream
 			using var ms = new MemoryStream();
@@ -309,12 +311,10 @@ namespace Nikki.Support.Underground2.Framework
 					foreach (var attribute in realpart.Attributes)
 					{
 					
-						key = attribute.GetHashCode();
-						
-						if (!attrib_list.ContainsKey(key)) // if it already exists, skip
+						if (!attrib_list.ContainsKey(attribute)) // if it already exists, skip
 						{
 						
-							attrib_list[key] = length++;
+							attrib_list[attribute] = length++;
 							attribute.Assemble(bw, string_dict);
 						
 						}
@@ -331,10 +331,10 @@ namespace Nikki.Support.Underground2.Framework
 			return attrib_list;
 		}
 
-		private Dictionary<int, int> MakeStructList(Dictionary<int, int> string_dict, out byte[] struct_buffer)
+		private Dictionary<CPStruct, int> MakeStructList(Dictionary<string, int> string_dict, out byte[] struct_buffer)
 		{
 			// Initialize stack
-			var struct_dict = new Dictionary<int, int>();
+			var struct_dict = new Dictionary<CPStruct, int>();
 			struct_buffer = null;
 			int length = 0;
 
@@ -353,12 +353,10 @@ namespace Nikki.Support.Underground2.Framework
 					// If Struct should not be written, skip
 					if (realpart.LodStruct.Exists == eBoolean.False) continue;
 
-					int key = realpart.LodStruct.GetHashCode(); // get HashCode of the struct
-					
-					if (!struct_dict.ContainsKey(key))       // if it exists, skip
+					if (!struct_dict.ContainsKey(realpart.LodStruct))       // if it exists, skip
 					{
 					
-						struct_dict[key] = length++; // add to dictionary
+						struct_dict[realpart.LodStruct] = length++; // add to dictionary
 						realpart.LodStruct.Assemble(bw, string_dict);
 					
 					}
@@ -397,14 +395,12 @@ namespace Nikki.Support.Underground2.Framework
 			return this.Count;
 		}
 
-		private int MakeCPPartList(Dictionary<int, int> string_dict, Dictionary<int, int> offset_dict,
-			Dictionary<int, int> struct_dict, out byte[] cppart_buffer)
+		private int MakeCPPartList(Dictionary<string, int> string_dict, Dictionary<Parts.CarParts.RealCarPart, int> offset_dict,
+			Dictionary<CPStruct, int> struct_dict, out byte[] cppart_buffer)
 		{
 			// Initialize stack
 			cppart_buffer = null;
-			int key = 0;
 			int length = 0;
-			int empty = String.Empty.GetHashCode();
 			const ushort negative = 0xFFFF;
 
 			// Initialize streams
@@ -427,14 +423,13 @@ namespace Nikki.Support.Underground2.Framework
 					bw.Write(count);
 
 					// Write offsets
-					key = realpart.DebugName?.GetHashCode() ?? empty;
-					bw.Write((ushort)string_dict[key]);
+					bw.Write((ushort)string_dict[realpart.DebugName ?? String.Empty]);
 
 					if (realpart.Attributes.Count == 0) bw.Write(negative);
-					else bw.Write((ushort)offset_dict[realpart.GetHashCode()]);
+					else bw.Write((ushort)offset_dict[realpart]);
 					
 					if (realpart.LodStruct.Exists == eBoolean.False) bw.Write(negative);
-					else bw.Write((ushort)struct_dict[realpart.LodStruct.GetHashCode()]);
+					else bw.Write((ushort)struct_dict[realpart.LodStruct]);
 
 					++length;
 				
@@ -455,7 +450,7 @@ namespace Nikki.Support.Underground2.Framework
 		private int MakeCustomAttrList(out byte[] custattr_buffer)
 		{
 			custattr_buffer = null;
-			var map = new Dictionary<int, CustomAttribute>();
+			var map = new Dictionary<CustomAttribute, CustomAttribute>();
 			using var ms = new MemoryStream();
 			using var bw = new BinaryWriter(ms);
 
@@ -475,8 +470,7 @@ namespace Nikki.Support.Underground2.Framework
 						{
 
 							var custom = attrib as CustomAttribute;
-							var code = custom.GetHashCode();
-							if (!map.ContainsKey(code)) map.Add(code, custom);
+							if (!map.ContainsKey(custom)) map.Add(custom, custom);
 
 						}
 

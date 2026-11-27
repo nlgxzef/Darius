@@ -1,10 +1,10 @@
-﻿using System;
-using System.IO;
+﻿using CoreExtensions.IO;
 using Nikki.Core;
-using Nikki.Utils;
 using Nikki.Reflection.Enum;
 using Nikki.Support.Undercover.Class;
-using CoreExtensions.IO;
+using Nikki.Utils;
+using System;
+using System.IO;
 
 
 
@@ -141,15 +141,18 @@ namespace Nikki.Support.Undercover.Framework
 				br.BaseStream.Position = block.Offsets[loop] + 4;
 				var size = br.ReadInt32();
 
-				if (size < 0x3F80)
-				{
+				//who tf did this
+                //if (size < 0x3F80)
+                //{
 
-					throw new InvalidDataException("SlotTypes block is corrupted or has invalid data");
+                //	throw new InvalidDataException("SlotTypes block is corrupted or has invalid data");
 
-				}
+                //}
 
-				var count = 0x3F80 / SlotType.BaseClassSize;
-				this.Capacity += count;
+                //var count = 0x3F80 / SlotType.BaseClassSize;
+
+                var count = size / SlotType.BaseClassSize;
+                this.Capacity += count;
 				SlotType.Index = 0; // reset
 
 				for (int i = 0; i < count; ++i)

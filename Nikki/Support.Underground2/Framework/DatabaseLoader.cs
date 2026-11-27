@@ -1,11 +1,11 @@
-﻿using System;
-using System.IO;
-using System.Collections.Generic;
-using Nikki.Core;
-using Nikki.Utils;
-using Nikki.Reflection.Enum;
-using CoreExtensions.IO;
+﻿using CoreExtensions.IO;
 using CoreExtensions.Management;
+using Nikki.Core;
+using Nikki.Reflection.Enum;
+using Nikki.Utils;
+using System;
+using System.Collections.Generic;
+using System.IO;
 
 
 
@@ -30,6 +30,7 @@ namespace Nikki.Support.Underground2.Framework
 		private Block gcareer;
 		private Block fngroups;
 		private Block materials;
+		private Block perfconfigs;
 		private Block presetrides;
 		private Block slottypes;
 		private Block strblocks;
@@ -57,6 +58,7 @@ namespace Nikki.Support.Underground2.Framework
 			this.gcareer = new Block(BinBlockID.GCareer);
 			this.carskins = new Block(BinBlockID.CarSkins);
 			this.caranimations = new Block(BinBlockID.CarInfoAnimHookup);
+			this.perfconfigs = new Block(BinBlockID.PerformanceConfigs);
 		}
 
 		public void Invoke()
@@ -86,8 +88,6 @@ namespace Nikki.Support.Underground2.Framework
 
 			}
 			#endif
-
-			ForcedX.GCCollect();
 		}
 
 		private bool NeedsDecompression()
@@ -122,6 +122,7 @@ namespace Nikki.Support.Underground2.Framework
 			this._db.Materials.Disassemble(br, this.materials);
 			this._db.TPKBlocks.Disassemble(br, this.tpkblocks);
 			this._db.CarTypeInfos.Disassemble(br, this.cartypeinfos);
+			this._db.PerformanceConfigs.Disassemble(br, this.perfconfigs); // after CarTypeInfos: tables take car names
 			this._db.SunInfos.Disassemble(br, this.suninfos);
 			this._db.Tracks.Disassemble(br, this.tracks);
 			this._db.PresetRides.Disassemble(br, this.presetrides);
@@ -254,6 +255,10 @@ namespace Nikki.Support.Underground2.Framework
 
 					case BinBlockID.CarSkins:
 						this.carskins.Offsets.Add(off);
+						goto default;
+
+					case BinBlockID.PerformanceConfigs:
+						this.perfconfigs.Offsets.Add(off);
 						goto default;
 
 					default:

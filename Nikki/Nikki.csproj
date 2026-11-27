@@ -2,12 +2,12 @@
 
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
-    <Version>1.6.7</Version>
-    <Authors>MaxHwoy</Authors>
-    <Copyright>Copyright © 2021 MaxHwoy</Copyright>
+    <Version>1.7.0</Version>
+    <Authors>nlgxzef</Authors>
+    <Copyright>© 2027 nlgxzef &amp; NFS Unlimiter Community - No rights reserved.</Copyright>
     <Description>Library to read and write Binary (BIN) data. Includes support for BlackBox NFS games. Based on Nikki by MaxHwoy.</Description>
-    <AssemblyVersion>1.6.7.0</AssemblyVersion>
-    <FileVersion>1.6.7.0</FileVersion>
+    <AssemblyVersion>1.7.0.0</AssemblyVersion>
+    <FileVersion>1.7.0.0</FileVersion>
     <Product>Darius</Product>
   </PropertyGroup>
 
@@ -27,6 +27,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\CoreExtensions\CoreExtensions\CoreExtensions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Support.Shared\Parts\STRParts\LanguageCharsets.dat" LogicalName="Nikki.LanguageCharsets.dat" />
   </ItemGroup>
 
   <ItemGroup>

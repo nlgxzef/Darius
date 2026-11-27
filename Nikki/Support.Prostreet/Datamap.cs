@@ -1,11 +1,11 @@
-﻿using System;
-using System.IO;
-using Nikki.Core;
-using Nikki.Reflection.Enum;
+﻿using Nikki.Core;
 using Nikki.Reflection.Abstract;
+using Nikki.Reflection.Enum;
 using Nikki.Reflection.Interface;
 using Nikki.Support.Prostreet.Class;
 using Nikki.Support.Prostreet.Framework;
+using System;
+using System.IO;
 
 
 
@@ -43,7 +43,10 @@ namespace Nikki.Support.Prostreet
 			this.Managers.Add(new TPKBlockManager(this));
 			this.Managers.Add(new TrackManager(this));
 			this.Managers.Add(new VectorVinylManager(this));
-		}
+            this.Managers.Add(new SkinRegionManager(this));
+            this.Managers.Add(new VinylMetaDataManager(this));
+            this.Managers.Add(new EventSequenceManager(this));
+        }
 
 		/// <summary>
 		/// <see cref="Manager{T}"/> that manages <see cref="CarTypeInfo"/>.
@@ -187,13 +190,33 @@ namespace Nikki.Support.Prostreet
 				var manager = this.GetManager(typeof(VectorVinylManager));
 				return manager == null ? null : manager as VectorVinylManager;
 			}
-		}
+        }
 
-		/// <summary>
-		/// Loads all data in the database using options passed.
-		/// </summary>
-		/// <param name="options"><see cref="Options"/> that are used to load data.</param>
-		public override void Load(Options options)
+        public SkinRegionManager SkinRegions {
+            get {
+                var manager = this.GetManager(typeof(SkinRegionManager));
+                return manager == null ? null : manager as SkinRegionManager;
+            }
+        }
+
+        public VinylMetaDataManager VinylMetaData {
+            get {
+                var mgr = this.GetManager(typeof(VinylMetaDataManager));
+                return mgr == null ? null : mgr as VinylMetaDataManager;
+            }
+        }
+        public EventSequenceManager EventSequence {
+            get {
+                var mgr = this.GetManager(typeof(EventSequenceManager));
+                return mgr == null ? null : mgr as EventSequenceManager;
+            }
+        }
+
+        /// <summary>
+        /// Loads all data in the database using options passed.
+        /// </summary>
+        /// <param name="options"><see cref="Options"/> that are used to load data.</param>
+        public override void Load(Options options)
 		{
 			using var loader = new DatabaseLoader(options, this);
 			loader.Invoke();
@@ -203,10 +226,10 @@ namespace Nikki.Support.Prostreet
 		/// Saves all data in the database using options passed.
 		/// </summary>
 		/// <param name="options"><see cref="Options"/> that are used to save data.</param>
-		public override void Save(Options options)
+		public override string Save(Options options)
 		{
 			using var saver = new DatabaseSaver(options, this);
-			saver.Invoke();
+			return saver.Invoke();
 		}
 
 		/// <summary>

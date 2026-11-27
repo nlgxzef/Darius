@@ -1,19 +1,19 @@
-﻿using System;
-using System.IO;
-using System.ComponentModel;
-using System.Collections.Generic;
-using Nikki.Core;
-using Nikki.Utils;
-using Nikki.Reflection;
-using Nikki.Reflection.Enum;
-using Nikki.Reflection.Abstract;
-using Nikki.Reflection.Exception;
-using Nikki.Reflection.Attributes;
-using Nikki.Support.Underground2.Framework;
-using Nikki.Support.Shared.Parts.STRParts;
+﻿using CoreExtensions.Conversions;
 using CoreExtensions.IO;
 using CoreExtensions.Text;
-using CoreExtensions.Conversions;
+using Nikki.Core;
+using Nikki.Reflection;
+using Nikki.Reflection.Abstract;
+using Nikki.Reflection.Attributes;
+using Nikki.Reflection.Enum;
+using Nikki.Reflection.Exception;
+using Nikki.Support.Shared.Parts.STRParts;
+using Nikki.Support.Underground2.Framework;
+using Nikki.Utils;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.IO;
 
 
 
@@ -101,6 +101,12 @@ namespace Nikki.Support.Underground2.Class
         /// </summary>
         [Category("Primary")]
         public override int StringRecordCount => this._stringinfo.Count;
+
+        internal override Charset Charset => this._charset;
+
+        internal override bool HasOwnCharset => true;
+
+        internal override string Language => this.Manager?.Database?.Language;
 
         #endregion
 
@@ -190,8 +196,7 @@ namespace Nikki.Support.Underground2.Class
                 msKeysWriter.Write(length);
 
                 // Write string
-                if (this._charset != null) msStringsWriter.WriteNullTermUTF8ByteArray(this._charset.Encode(info.Text));
-                else msStringsWriter.WriteNullTermUTF8(info.Text);
+                info.WritePacked(msStringsWriter);
 
                 // Set new offset
                 length = (int)msStringsWriter.BaseStream.Length;
@@ -269,7 +274,7 @@ namespace Nikki.Support.Underground2.Class
                 };
 
                 br.BaseStream.Position = broffset + textoffset + br.ReadInt32();
-                info.Text = this._charset != null ? this._charset.Decode(br.ReadNullTermUTF8ByteArray()) : br.ReadNullTermUTF8();
+                info.ReadPacked(br);
                 info.Label = info.Key.BinString(LookupReturn.EMPTY);
                 this._stringinfo.Add(info);
 
@@ -287,11 +292,14 @@ namespace Nikki.Support.Underground2.Class
         public override Collectable MemoryCast(string CName)
         {
             var result = new STRBlock(CName, this.Manager);
+            result._charset = this._charset.PlainCopy() as Charset;
 
             foreach (var record in this._stringinfo)
             {
 
-                result._stringinfo.Add(record.PlainCopy() as StringRecord);
+                var copy = record.PlainCopy() as StringRecord;
+                copy.ThisSTRBlock = result;
+                result._stringinfo.Add(copy);
 
             }
 
@@ -471,16 +479,9 @@ namespace Nikki.Support.Underground2.Class
 
                 for (int loop = 0; loop < this.StringRecordCount; ++loop)
                 {
-                    if (this._charset != null)
-                    {
-                        writer.WriteNullTermUTF8ByteArray(this._charset.Encode(this._stringinfo[loop].Label));
-                        writer.WriteNullTermUTF8ByteArray(this._charset.Encode(this._stringinfo[loop].Text));
-                    }
-                    else
-                    {
-                        writer.WriteNullTermUTF8(this._stringinfo[loop].Label);
-                        writer.WriteNullTermUTF8(this._stringinfo[loop].Text);
-                    }
+                    writer.Write(this._charset.Encode(this.GetExportLabel(this._stringinfo[loop]), out _));
+                    writer.Write((byte)0);
+                    this._stringinfo[loop].WritePacked(writer);
                 }
 
                 array = ms.ToArray();
@@ -510,15 +511,17 @@ namespace Nikki.Support.Underground2.Class
             using var reader = new BinaryReader(ms);
 
             this._collection_name = reader.ReadNullTermUTF8();
-            var length = reader.ReadInt32();
+            reader.ReadInt32(); // size of the character set
             var count = reader.ReadInt32();
             this._stringinfo.Capacity = count;
 
-            this._charset.NumEntries = br.ReadInt32();
+            this._charset.NumEntries = reader.ReadInt32();
 
             for (int loop = 0; loop < this._charset.NumEntries; ++loop)
             {
-                this._charset.EntryTable[loop] = br.ReadUInt16();
+
+                this._charset.EntryTable[loop] = reader.ReadUInt16();
+
             }
 
             for (int loop = 0; loop < count; ++loop)
@@ -526,11 +529,12 @@ namespace Nikki.Support.Underground2.Class
 
                 var info = new StringRecord(this)
                 {
-                    Label = this._charset != null ? this._charset.Decode(br.ReadNullTermUTF8ByteArray()) : reader.ReadNullTermUTF8(),
-                    Text = this._charset != null ? this._charset.Decode(br.ReadNullTermUTF8ByteArray()) : reader.ReadNullTermUTF8()
+                    Label = this._charset.Decode(reader.ReadNullTermUTF8ByteArray())
                 };
 
-                info.Key = info.Label.BinHash();
+                info.ReadPacked(reader);
+
+                info.Key = GetImportKey(info.Label);
                 this._stringinfo.Add(info);
 
             }
@@ -543,6 +547,7 @@ namespace Nikki.Support.Underground2.Class
         internal void Synchronize(STRBlock other)
         {
             var records = new List<StringRecord>(other._stringinfo);
+            var kept = new List<StringRecord>();
 
             for (int i = 0; i < this.StringRecordCount; ++i)
             {
@@ -562,14 +567,43 @@ namespace Nikki.Support.Underground2.Class
 
                 }
 
-                if (!found) records.Add(this._stringinfo[i]);
+                if (!found) kept.Add(this._stringinfo[i]);
 
             }
 
+            // The imported character set replaces this one, so what stays has to be writable with it
+            if (!this._charset.HasSameTable(other._charset))
+            {
+
+                var encoded = new byte[kept.Count][];
+
+                for (int i = 0; i < kept.Count; ++i)
+                {
+
+                    encoded[i] = other._charset.Encode(kept[i].Text, out var invalid);
+
+                    if (invalid.Count > 0)
+                    {
+
+                        throw new ArgumentException($"Cannot synchronize: string 0x{kept[i].Key:X8} cannot encode U+{invalid[0]:X4} " +
+                            "with the imported character set. Nothing was changed. Importing with override replaces the whole block.");
+
+                    }
+
+                }
+
+                for (int i = 0; i < kept.Count; ++i) kept[i].SetPacked(encoded[i]);
+
+            }
+
+            records.AddRange(kept);
+
+            foreach (var record in records) record.ThisSTRBlock = this;
+
             this._stringinfo = records;
 
-            // Replace character set, if any
-            if (other._charset != null) this._charset = other._charset;
+            // Replace character set
+            this._charset = other._charset;
         }
 
         #endregion

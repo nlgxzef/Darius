@@ -2,13 +2,11 @@
 using CoreExtensions.IO;
 using Nikki.Reflection.Abstract;
 using Nikki.Reflection.Attributes;
-using Nikki.Support.Undercover.Parts.BoundParts;
 using Nikki.Utils;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
-using System.Text;
 
 namespace Nikki.Support.Undercover.Parts.SkinParts
 {
@@ -20,7 +18,7 @@ namespace Nikki.Support.Undercover.Parts.SkinParts
 
         [AccessModifiable()]
         [Category("Main")]
-        public string Name { get; set; }
+        public string Name { get; set; } = String.Empty;
 
         [Category("Main")]
         [TypeConverter(typeof(HexConverter))]

@@ -1,20 +1,20 @@
-﻿using System;
-using System.Diagnostics;
-using System.ComponentModel;
-using System.Collections.Generic;
-using System.Text.RegularExpressions;
+﻿using CoreExtensions.Conversions;
+using CoreExtensions.Text;
 using Nikki.Core;
-using Nikki.Utils;
-using Nikki.Reflection.Enum;
 using Nikki.Reflection.Abstract;
-using Nikki.Reflection.Exception;
 using Nikki.Reflection.Attributes;
+using Nikki.Reflection.Enum;
 using Nikki.Reflection.Enum.PartID;
-using Nikki.Support.Underground1.Class;
+using Nikki.Reflection.Exception;
 using Nikki.Support.Shared.Parts.CarParts;
 using Nikki.Support.Underground1.Attributes;
-using CoreExtensions.Text;
-using CoreExtensions.Conversions;
+using Nikki.Support.Underground1.Class;
+using Nikki.Utils;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Text.RegularExpressions;
 
 
 
@@ -32,6 +32,18 @@ namespace Nikki.Support.Underground1.Parts.CarParts
 		public override string PartName => this.ToString();
 
 		/// <summary>
+		/// Name endscript commands find this part by: its <see cref="PartLabel"/>.
+		/// </summary>
+		[Browsable(false)]
+		public override string ScriptName => this.PartLabel ?? String.Empty;
+
+		/// <summary>
+		/// Gives a part the name endscript commands find it by: sets its <see cref="PartLabel"/>.
+		/// </summary>
+		/// <param name="name">Name to give.</param>
+		public override void SetScriptName(string name) => this.PartLabel = name ?? String.Empty;
+
+		/// <summary>
 		/// <see cref="DBModelPart"/> to which this instance belongs to.
 		/// </summary>
 		[Browsable(false)]
@@ -47,7 +59,7 @@ namespace Nikki.Support.Underground1.Parts.CarParts
 		/// Debug name of this <see cref="RealCarPart"/>.
 		/// </summary>
 		[AccessModifiable()]
-		public string DebugName { get; set; }
+		public string DebugName { get; set; } = String.Empty;
 
 		/// <summary>
 		/// Part label of the car part.
@@ -83,25 +95,25 @@ namespace Nikki.Support.Underground1.Parts.CarParts
 		/// Geometry Lod A label of the part.
 		/// </summary>
 		[AccessModifiable()]
-		public string GeometryLodA { get; set; }
+		public string GeometryLodA { get; set; } = String.Empty;
 
 		/// <summary>
 		/// Geometry Lod B label of the part.
 		/// </summary>
 		[AccessModifiable()]
-		public string GeometryLodB { get; set; }
+		public string GeometryLodB { get; set; } = String.Empty;
 
 		/// <summary>
 		/// Geometry Lod C label of the part.
 		/// </summary>
 		[AccessModifiable()]
-		public string GeometryLodC { get; set; }
+		public string GeometryLodC { get; set; } = String.Empty;
 
 		/// <summary>
 		/// Geometry Lod D label of the part.
 		/// </summary>
 		[AccessModifiable()]
-		public string GeometryLodD { get; set; }
+		public string GeometryLodD { get; set; } = String.Empty;
 
 		/// <summary>
 		/// Initialize new instance of <see cref="RealCarPart"/>.

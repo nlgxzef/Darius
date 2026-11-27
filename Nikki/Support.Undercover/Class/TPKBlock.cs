@@ -1,17 +1,17 @@
-﻿using System;
-using System.IO;
-using System.Linq;
-using System.ComponentModel;
-using System.Collections.Generic;
+﻿using CoreExtensions.IO;
+using CoreExtensions.Management;
 using Nikki.Core;
+using Nikki.Reflection.Attributes;
+using Nikki.Reflection.Enum;
+using Nikki.Support.Shared.Parts.TPKParts;
+using Nikki.Support.Undercover.Framework;
 using Nikki.Utils;
 using Nikki.Utils.EA;
-using Nikki.Reflection.Enum;
-using Nikki.Reflection.Attributes;
-using Nikki.Support.Undercover.Framework;
-using Nikki.Support.Shared.Parts.TPKParts;
-using CoreExtensions.IO;
-using CoreExtensions.Management;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.IO;
+using System.Linq;
 
 
 
@@ -160,8 +160,6 @@ namespace Nikki.Support.Undercover.Class
 
             if (this.CompressionType == TPKCompressionType.RawDecompressed) this.AssembleDecompressed(bw);
             else this.AssembleCompressed(bw);
-
-            ForcedX.GCCollect();
         }
 
         private void AssembleDecompressed(BinaryWriter bw)
@@ -306,7 +304,7 @@ namespace Nikki.Support.Undercover.Class
                 }
 
                 // Finally, build all .dds files
-                for (int a1 = 0; a1 < TextureCount; ++a1)
+                if (PartOffsets[6] != max) for (int a1 = 0; a1 < TextureCount; ++a1) //check for xbox 360 tpks using a different container id
                 {
 
                     br.BaseStream.Position = PartOffsets[6] + 0x7C;
@@ -314,6 +312,10 @@ namespace Nikki.Support.Undercover.Class
 
                 }
 
+                if (PartOffsets[7] != max) for (int a1 = 0; a1 < TextureCount; ++a1) {
+                    br.BaseStream.Position = PartOffsets[7] + 0x8FC; //xbox 360 but this probably wont be read properly anyways
+                    this.Textures[a1].ReadData(br, false);
+                }
             }
 
             if (PartOffsets[8] != max)
@@ -681,6 +683,7 @@ namespace Nikki.Support.Undercover.Class
         protected override void ParseCompTextures(BinaryReader br, IEnumerable<OffSlot> offslots)
         {
             var start = br.BaseStream.Position;
+            var queue = new TextureDataQueue();
 
             foreach (var offslot in offslots)
             {
@@ -733,8 +736,8 @@ namespace Nikki.Support.Undercover.Class
 
                     }
 
-                    // Assign data and add texture
-                    texture.Data = textureData;
+                    // Queue data and add texture
+                    queue.Add(texture, textureData);
                     this.Textures.Add(texture);
 
                 }
@@ -817,8 +820,8 @@ namespace Nikki.Support.Undercover.Class
 
                     }
 
-                    // Assign data and add texture
-                    texture.Data = textureData;
+                    // Queue data and add texture
+                    queue.Add(texture, textureData);
                     this.Textures.Add(texture);
 
                 }
@@ -833,6 +836,7 @@ namespace Nikki.Support.Undercover.Class
 
             }
 
+            queue.Flush();
         }
 
         #endregion

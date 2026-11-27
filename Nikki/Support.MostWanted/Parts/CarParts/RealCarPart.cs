@@ -1,20 +1,20 @@
-﻿using System;
-using System.Diagnostics;
-using System.ComponentModel;
-using System.Collections.Generic;
-using System.Text.RegularExpressions;
-using Nikki.Core;
-using Nikki.Utils;
-using Nikki.Reflection.Enum;
-using Nikki.Reflection.Abstract;
-using Nikki.Reflection.Exception;
-using Nikki.Reflection.Attributes;
-using Nikki.Reflection.Enum.PartID;
-using Nikki.Support.MostWanted.Class;
-using Nikki.Support.MostWanted.Attributes;
-using Nikki.Support.Shared.Parts.CarParts;
+﻿using CoreExtensions.Conversions;
 using CoreExtensions.Text;
-using CoreExtensions.Conversions;
+using Nikki.Core;
+using Nikki.Reflection.Abstract;
+using Nikki.Reflection.Attributes;
+using Nikki.Reflection.Enum;
+using Nikki.Reflection.Enum.PartID;
+using Nikki.Reflection.Exception;
+using Nikki.Support.MostWanted.Attributes;
+using Nikki.Support.MostWanted.Class;
+using Nikki.Support.Shared.Parts.CarParts;
+using Nikki.Utils;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Text.RegularExpressions;
 
 
 
@@ -30,6 +30,18 @@ namespace Nikki.Support.MostWanted.Parts.CarParts
 		/// Name of this <see cref="RealCarPart"/>.
 		/// </summary>
 		public override string PartName => this.ToString();
+
+		/// <summary>
+		/// Name endscript commands find this part by: its <see cref="PartLabel"/>.
+		/// </summary>
+		[Browsable(false)]
+		public override string ScriptName => this.PartLabel ?? String.Empty;
+
+		/// <summary>
+		/// Gives a part the name endscript commands find it by: sets its <see cref="PartLabel"/>.
+		/// </summary>
+		/// <param name="name">Name to give.</param>
+		public override void SetScriptName(string name) => this.PartLabel = name ?? String.Empty;
 
 		/// <summary>
 		/// <see cref="DBModelPart"/> to which this instance belongs to.
@@ -72,7 +84,7 @@ namespace Nikki.Support.MostWanted.Parts.CarParts
 		/// Debug name of this <see cref="RealCarPart"/>.
 		/// </summary>
 		[AccessModifiable()]
-		public string DebugName { get; set; }
+		public string DebugName { get; set; } = String.Empty;
 
 		/// <summary>
 		/// Initializes new instance of <see cref="RealCarPart"/>.

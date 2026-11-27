@@ -1,14 +1,14 @@
-﻿using System;
-using System.IO;
-using System.ComponentModel;
+﻿using CoreExtensions.Conversions;
+using CoreExtensions.IO;
 using Nikki.Core;
-using Nikki.Utils;
-using Nikki.Reflection.Enum;
 using Nikki.Reflection.Abstract;
+using Nikki.Reflection.Enum;
 using Nikki.Reflection.Enum.SlotID;
 using Nikki.Support.MostWanted.Framework;
-using CoreExtensions.IO;
-using CoreExtensions.Conversions;
+using Nikki.Utils;
+using System;
+using System.ComponentModel;
+using System.IO;
 
 
 
@@ -22,6 +22,7 @@ namespace Nikki.Support.MostWanted.Class
         #region Fields
 
         private string _collection_name;
+        [ThreadStatic] // each file that loads or saves in parallel counts on its own
         private static int _index;
 
         /// <summary>

@@ -1,11 +1,11 @@
-﻿using System;
-using System.IO;
-using Nikki.Core;
-using Nikki.Reflection.Enum;
+﻿using Nikki.Core;
 using Nikki.Reflection.Abstract;
+using Nikki.Reflection.Enum;
 using Nikki.Reflection.Interface;
 using Nikki.Support.Underground2.Class;
 using Nikki.Support.Underground2.Framework;
+using System;
+using System.IO;
 
 
 
@@ -34,10 +34,13 @@ namespace Nikki.Support.Underground2
 			this.Managers.Add(new AcidEffectManager(this));
 			this.Managers.Add(new AcidEmitterManager(this));
 			this.Managers.Add(new CarTypeInfoManager(this));
+			this.Managers.Add(new ClassAccelerationCurveManager(this));
 			this.Managers.Add(new DBModelPartManager(this));
 			this.Managers.Add(new FNGroupManager(this));
 			this.Managers.Add(new GCareerManager(this));
 			this.Managers.Add(new MaterialManager(this));
+			this.Managers.Add(new PerformanceConfigManager(this));
+			this.Managers.Add(new PhysicsExtremaManager(this));
 			this.Managers.Add(new PresetRideManager(this));
 			this.Managers.Add(new SlotOverrideManager(this));
 			this.Managers.Add(new SlotTypeManager(this));
@@ -80,6 +83,42 @@ namespace Nikki.Support.Underground2
 			{
 				var manager = this.GetManager(typeof(CarTypeInfoManager));
 				return manager == null ? null : manager as CarTypeInfoManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="ClassAccelerationCurve"/> (the class acceleration curves of the PerformanceConfig chunk).
+		/// </summary>
+		public ClassAccelerationCurveManager ClassAccelerationCurves
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(ClassAccelerationCurveManager));
+				return manager == null ? null : manager as ClassAccelerationCurveManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="PerformanceConfig"/> (the per-car tables of the PerformanceConfig chunk).
+		/// </summary>
+		public PerformanceConfigManager PerformanceConfigs
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(PerformanceConfigManager));
+				return manager == null ? null : manager as PerformanceConfigManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="PhysicsExtrema"/> (PhysicsExtrema of the PerformanceConfig chunk).
+		/// </summary>
+		public PhysicsExtremaManager PhysicsExtremas
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(PhysicsExtremaManager));
+				return manager == null ? null : manager as PhysicsExtremaManager;
 			}
 		}
 
@@ -229,11 +268,11 @@ namespace Nikki.Support.Underground2
 		/// Saves all data in the database using options passed.
 		/// </summary>
 		/// <param name="options"><see cref="Options"/> that are used to save data.</param>
-		public override void Save(Options options)
+		public override string Save(Options options)
 		{
 			using var saver = new DatabaseSaver(options, this);
-			saver.Invoke();
-		}
+			return saver.Invoke();
+        }
 
 		/// <summary>
 		/// Exports collection by writing its data to a <see cref="BinaryWriter"/> provided.

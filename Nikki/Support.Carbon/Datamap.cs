@@ -1,11 +1,11 @@
-﻿using System;
-using System.IO;
-using Nikki.Core;
-using Nikki.Reflection.Enum;
+﻿using Nikki.Core;
 using Nikki.Reflection.Abstract;
+using Nikki.Reflection.Enum;
 using Nikki.Reflection.Interface;
 using Nikki.Support.Carbon.Class;
 using Nikki.Support.Carbon.Framework;
+using System;
+using System.IO;
 
 
 
@@ -45,6 +45,8 @@ namespace Nikki.Support.Carbon
 			this.Managers.Add(new TPKBlockManager(this));
 			this.Managers.Add(new TrackManager(this));
 			this.Managers.Add(new VectorVinylManager(this));
+			this.Managers.Add(new CarAlignmentManager(this));
+			this.Managers.Add(new VinylAlignmentManager(this));
 		}
 
 		/// <summary>
@@ -216,6 +218,30 @@ namespace Nikki.Support.Carbon
 		}
 
 		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="CarAlignment"/> (cars of CarAlignmentDB).
+		/// </summary>
+		public CarAlignmentManager CarAlignments
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(CarAlignmentManager));
+				return manager == null ? null : manager as CarAlignmentManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="VinylAlignment"/> (vinyls of CarAlignmentDB).
+		/// </summary>
+		public VinylAlignmentManager VinylAlignments
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(VinylAlignmentManager));
+				return manager == null ? null : manager as VinylAlignmentManager;
+			}
+		}
+
+		/// <summary>
 		/// Loads all data in the database using options passed.
 		/// </summary>
 		/// <param name="options"><see cref="Options"/> that are used to load data.</param>
@@ -229,10 +255,10 @@ namespace Nikki.Support.Carbon
 		/// Saves all data in the database using options passed.
 		/// </summary>
 		/// <param name="options"><see cref="Options"/> that are used to save data.</param>
-		public override void Save(Options options)
+		public override string Save(Options options)
 		{
 			using var saver = new DatabaseSaver(options, this);
-			saver.Invoke();
+			return saver.Invoke();
 		}
 
 		/// <summary>
