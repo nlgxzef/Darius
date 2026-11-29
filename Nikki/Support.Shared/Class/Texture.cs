@@ -562,6 +562,35 @@ namespace Nikki.Support.Shared.Class
         public abstract byte[] GetDDSArray(bool make_no_palette);
 
         /// <summary>
+        /// Gets .dds data along with the .dds header, optionally with the palette in the order DDS files use.
+        /// </summary>
+        /// <returns>.dds texture as a byte array.</returns>
+        /// <param name="make_no_palette">True if palette should be decompressed into
+        /// 32 bpp DDS; false otherwise.</param>
+        /// <param name="fix_palette">True to swap red and blue in the palette of a 4 or 8 bit DDS: the game stores
+        /// palettes as blue, green, red, alpha, and DDS files as red, green, blue, alpha. Older versions copied the
+        /// palette as it is, so this is off by default.</param>
+        public byte[] GetDDSArray(bool make_no_palette, bool fix_palette)
+        {
+            var result = this.GetDDSArray(make_no_palette);
+            if (fix_palette && !make_no_palette && this.HasPalette) Palette.SwapRedBlue(result, 0x80, this.PaletteSize);
+            return result;
+        }
+
+        /// <summary>
+        /// Swaps red and blue in the palette of a 4 or 8 bit texture. Used after importing a DDS file, whose palette
+        /// is red, green, blue, alpha, into the game's blue, green, red, alpha. Does nothing for other textures.
+        /// </summary>
+        public void FixPaletteColors()
+        {
+            if (!this.HasPalette || this.PaletteSize <= 0) return;
+
+            var data = this.Data;
+            Palette.SwapRedBlue(data, 0, this.PaletteSize);
+            this.Data = data;
+        }
+
+        /// <summary>
         /// Initializes all properties of the new <see cref="Texture"/>.
         /// </summary>
         /// <param name="filename">Filename of the .dds texture passed.</param>

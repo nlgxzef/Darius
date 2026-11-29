@@ -7,6 +7,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Nikki", "Nikki\Nikki.csproj
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CoreExtensions", "..\CoreExtensions\CoreExtensions\CoreExtensions.csproj", "{94AC21ED-9758-4673-9A72-3BC38187C164}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Footman", "..\Footman\Footman\Footman.csproj", "{2F069CEE-AD6D-40AD-B6F4-3EFFB114A2AA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -21,6 +23,10 @@ Global
 		{94AC21ED-9758-4673-9A72-3BC38187C164}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{94AC21ED-9758-4673-9A72-3BC38187C164}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{94AC21ED-9758-4673-9A72-3BC38187C164}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2F069CEE-AD6D-40AD-B6F4-3EFFB114A2AA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2F069CEE-AD6D-40AD-B6F4-3EFFB114A2AA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2F069CEE-AD6D-40AD-B6F4-3EFFB114A2AA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2F069CEE-AD6D-40AD-B6F4-3EFFB114A2AA}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

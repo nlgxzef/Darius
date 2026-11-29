@@ -1,35 +1,23 @@
-﻿using Nikki.Reflection.Enum;
+﻿using Footman;
+using Nikki.Reflection.Enum;
 using System;
-using System.Runtime.InteropServices;
+using System.IO;
 
 
 
 namespace Nikki.Utils
 {
 	/// <summary>
-	/// Collection with HUFF compresssor and decompressor.
+	/// Compression and decompression of the block formats (JDLZ, HUFF, RFPK, COMP, RAWW), through Footman.
 	/// </summary>
 	public static class Interop
 	{
-		[DllImport("LZCompressLib.dll", EntryPoint = "BlockDecompress", CallingConvention = CallingConvention.Cdecl)]
-		private static extern int PrivateDecode([In] byte[] input, int insize, [Out] byte[] output);
-
-		[DllImport("LZCompressLib.dll", EntryPoint = "BlockCompress", CallingConvention = CallingConvention.Cdecl)]
-		private static extern int PrivateEncode([In] byte[] input, int insize, [Out] byte[] output, int comp);
-
-		[DllImport("LZCompressLib.dll", EntryPoint = "BlockDecompress", CallingConvention = CallingConvention.Cdecl)]
-		private static extern unsafe int PrivateDecode(byte* input, int insize, byte* output);
-
-		[DllImport("LZCompressLib.dll", EntryPoint = "BlockCompress", CallingConvention = CallingConvention.Cdecl)]
-		private static extern unsafe int PrivateEncode(byte* input, int insize, byte* output, int comp);
-
-		private static readonly object _s_lock = new object();
-
 		/// <summary>
 		/// Decompresses buffer based on its header.
 		/// </summary>
 		/// <param name="input">Array to decompress.</param>
-		/// <returns>Decompressed data.</returns>
+		/// <returns>Decompressed data; the array itself if it is not a compressed block.</returns>
+		/// <exception cref="InvalidDataException">The block is damaged.</exception>
 		public static byte[] Decompress(byte[] input)
 		{
 			if (input == null || input.Length < 0x10) return null;
@@ -37,20 +25,10 @@ namespace Nikki.Utils
 			var type = BitConverter.ToInt32(input, 0);
 			if (!Enum.IsDefined(typeof(LZCompressionType), type)) return input;
 
-			var outsize = BitConverter.ToInt32(input, 8);
-			var output = new byte[outsize];
-
-			lock (Interop._s_lock)
-			{
-				// had to set the whole program back to 32 bit because BlockDecompress in the 114kB LZCompressLib is B R O K E N
-				// thank you guys for making half of your stuff closed source
-				PrivateDecode(input, input.Length, output);
-			
-			}
-
-			return output;
+			return Decompressor.Decompress(input, 0)
+				?? throw new InvalidDataException($"The {(LZCompressionType)type} block is damaged and cannot be decompressed.");
 		}
-	
+
 		/// <summary>
 		/// Compresses buffer based on compression type passed.
 		/// </summary>
@@ -61,18 +39,7 @@ namespace Nikki.Utils
 		{
 			if (input == null) return null;
 
-			var output = new byte[input.Length << 1];
-			int outsize = 0;
-
-			lock (Interop._s_lock)
-			{
-			
-				outsize = PrivateEncode(input, input.Length, output, (int)type);
-			
-			}
-
-			Array.Resize(ref output, outsize);
-			return output;
+			return Compressor.Compress(input, ToFootman(type));
 		}
 
 		/// <summary>
@@ -89,33 +56,18 @@ namespace Nikki.Utils
 			if (start < 0 || count <= 0) return null;
 			if (start + count > input.Length) return null;
 
-			var output = new byte[count << 1];
-			int outsize = 0;
-
-			unsafe
-			{
-
-				fixed (byte* inptr = &input[start])
-				{
-
-					fixed (byte* outptr = &output[0])
-					{
-
-						lock (Interop._s_lock)
-						{
-
-							outsize = PrivateEncode(inptr, count, outptr, (int)type);
-
-						}
-
-					}
-
-				}
-
-			}
-
-			Array.Resize(ref output, outsize);
-			return output;
+			return Compressor.Compress(input, start, count, ToFootman(type));
 		}
+
+		// the values of both enums are the magic of each block; COMP has no compressor
+		private static CompressionType ToFootman(LZCompressionType type) => type switch
+		{
+			LZCompressionType.RAWW => CompressionType.RAWW,
+			LZCompressionType.JDLZ => CompressionType.JDLZ,
+			LZCompressionType.HUFF => CompressionType.HUFF,
+			LZCompressionType.RFPK => CompressionType.RFPK,
+			LZCompressionType.BEST => CompressionType.BEST,
+			_ => throw new ArgumentOutOfRangeException(nameof(type), type, "There is no compressor for this type."),
+		};
 	}
 }

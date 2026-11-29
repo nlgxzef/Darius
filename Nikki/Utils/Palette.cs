@@ -10,6 +10,24 @@ namespace Nikki.Utils
     public static class Palette
     {
         /// <summary>
+        /// Swaps the first and third byte of each 4 byte palette entry: red and blue.
+        /// </summary>
+        /// <param name="data">Data holding the palette.</param>
+        /// <param name="offset">Where the palette starts.</param>
+        /// <param name="length">Size of the palette, in bytes.</param>
+        public static void SwapRedBlue(byte[] data, int offset, int length)
+        {
+            var end = System.Math.Min(data.Length, offset + length);
+
+            for (int at = offset; at + 4 <= end; at += 4)
+            {
+
+                (data[at], data[at + 2]) = (data[at + 2], data[at]);
+
+            }
+        }
+
+        /// <summary>
         /// Convert PAL8 .dds format into 32-bit RGBA.
         /// </summary>
         /// <param name="data">Binary data block to be converted.</param>
