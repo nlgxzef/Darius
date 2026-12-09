@@ -72,7 +72,19 @@ namespace Nikki.Reflection.Abstract
             if (property.PropertyType.IsEnum)
             {
 
-                property.SetValue(this, System.Enum.Parse(property.PropertyType, value.ToString()));
+                // A converter on the property may take names the enum lacks (such as a build's name for a value)
+                if (!System.Enum.TryParse(property.PropertyType, value.ToString(), out var parsed) &&
+                    Attribute.GetCustomAttribute(property, typeof(System.ComponentModel.TypeConverterAttribute)) is System.ComponentModel.TypeConverterAttribute attribute &&
+                    System.Type.GetType(attribute.ConverterTypeName) is System.Type type &&
+                    Activator.CreateInstance(type) is System.ComponentModel.TypeConverter converter &&
+                    converter.CanConvertFrom(typeof(string)))
+                {
+
+                    parsed = converter.ConvertFromInvariantString(value.ToString());
+
+                }
+
+                property.SetValue(this, parsed ?? System.Enum.Parse(property.PropertyType, value.ToString()));
 
             }
             else

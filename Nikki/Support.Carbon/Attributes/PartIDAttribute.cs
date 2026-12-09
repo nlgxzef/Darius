@@ -59,7 +59,15 @@ namespace Nikki.Support.Carbon.Attributes
 		/// </summary>
 		[AccessModifiable()]
 		[Category("Main")]
+		[TypeConverter(typeof(PartIDConverter))]
 		public PartCarbon ID { get; set; } = PartCarbon.INVALID;
+
+		/// <summary>
+		/// Build of the database the attribute is in; it decides the name <see cref="ID"/> is shown with
+		/// (PLAYER_BEACON for 0x47 on Arcade). The value stored is the same in every build.
+		/// </summary>
+		[Browsable(false)]
+		public CarbonBuild Build { get; set; } = CarbonBuild.PC;
 
 		/// <summary>
 		/// Initializes new instance of <see cref="PartIDAttribute"/>.
@@ -185,7 +193,8 @@ namespace Nikki.Support.Carbon.Attributes
 			{
 				Type = this.Type,
 				ID = this.ID,
-				Level = this.Level
+				Level = this.Level,
+				Build = this.Build,
 			};
 
 			return result;

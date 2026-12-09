@@ -38,6 +38,11 @@ namespace Nikki.Support.Carbon.Class
         /// </summary>
         public const int BaseClassSize = 0x68;
 
+        /// <summary>
+        /// Build of the database this <see cref="PresetSkin"/> belongs to; PC if it has none.
+        /// </summary>
+        private CarbonBuild Build => CarbonBuild.Of(this.Manager?.Database);
+
 		#endregion
 
 		#region Properties
@@ -105,6 +110,15 @@ namespace Nikki.Support.Carbon.Class
         [MemoryCastable()]
         [Category("Secondary")]
         public string VectorVinyl { get; set; } = String.Empty;
+
+        /// <summary>
+        /// True if the vector vinyl of the preset skin is mirrored. Only the Arcade build stores it
+        /// (after the vector vinyl hash); the PC build has no such field and ignores it.
+        /// </summary>
+        [AccessModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public eBoolean Mirror { get; set; } = eBoolean.False;
 
         /// <summary>
         /// Y-Position value of the vector vinyl of the preset skin.
@@ -309,7 +323,14 @@ namespace Nikki.Support.Carbon.Class
         /// Assembles <see cref="PresetSkin"/> into a byte array.
         /// </summary>
         /// <param name="bw"><see cref="BinaryWriter"/> to write <see cref="PresetSkin"/> with.</param>
-        public override void Assemble(BinaryWriter bw)
+        public override void Assemble(BinaryWriter bw) => this.Assemble(bw, this.Build);
+
+        /// <summary>
+        /// Assembles <see cref="PresetSkin"/> into a byte array in the layout of a build.
+        /// </summary>
+        /// <param name="bw"><see cref="BinaryWriter"/> to write <see cref="PresetSkin"/> with.</param>
+        /// <param name="build">Build whose layout to write: 0x68 bytes on PC, 0x6C on Arcade.</param>
+        public void Assemble(BinaryWriter bw, CarbonBuild build)
         {
             // Write CollectionName
             bw.Write((long)0);
@@ -326,6 +347,7 @@ namespace Nikki.Support.Carbon.Class
 
             // Write Vector Vinyl
             bw.Write(this.VectorVinyl.BinHash());
+            if (build.HasVinylMirror) bw.Write(this.Mirror == eBoolean.True ? 1 : 0);
             bw.Write(this.PositionY);
             bw.Write(this.PositionX);
             bw.Write((byte)this.Rotation);
@@ -354,7 +376,14 @@ namespace Nikki.Support.Carbon.Class
         /// Disassembles array into <see cref="PresetSkin"/> properties.
         /// </summary>
         /// <param name="br"><see cref="BinaryReader"/> to read <see cref="PresetSkin"/> with.</param>
-        public override void Disassemble(BinaryReader br)
+        public override void Disassemble(BinaryReader br) => this.Disassemble(br, this.Build);
+
+        /// <summary>
+        /// Disassembles array in the layout of a build into <see cref="PresetSkin"/> properties.
+        /// </summary>
+        /// <param name="br"><see cref="BinaryReader"/> to read <see cref="PresetSkin"/> with.</param>
+        /// <param name="build">Build whose layout the data has.</param>
+        public void Disassemble(BinaryReader br, CarbonBuild build)
         {
             br.BaseStream.Position += 8;
 
@@ -372,6 +401,7 @@ namespace Nikki.Support.Carbon.Class
 
             // Vinyl
             this.VectorVinyl = br.ReadUInt32().BinString(LookupReturn.EMPTY);
+            if (build.HasVinylMirror) this.Mirror = br.ReadInt32() == 0 ? eBoolean.False : eBoolean.True;
             this.PositionY = br.ReadInt16();
             this.PositionX = br.ReadInt16();
             this.Rotation = br.ReadSByte();
@@ -427,7 +457,16 @@ namespace Nikki.Support.Carbon.Class
         /// Serializes instance into a byte array and stores it in the file provided.
         /// </summary>
         /// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
-        public override void Serialize(BinaryWriter bw)
+        public override void Serialize(BinaryWriter bw) => this.Serialize(bw, CarbonBuild.PC);
+
+        /// <summary>
+        /// Serializes instance for a build into a byte array and stores it in the file provided.
+        /// The data is always the PC one; builds with more data add it after, as
+        /// <see cref="PresetRide.VinylMirrorTag"/> and one byte, which other builds skip.
+        /// </summary>
+        /// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
+        /// <param name="build">Build to serialize for.</param>
+        public void Serialize(BinaryWriter bw, CarbonBuild build)
         {
             byte[] array;
             using (var ms = new MemoryStream(0x61 + this._collection_name.Length))
@@ -465,6 +504,15 @@ namespace Nikki.Support.Carbon.Class
                 writer.WriteNullTermUTF8(this.SwatchInnerGlow);
                 writer.Write(this.SaturationInnerGlow);
                 writer.Write(this.BrightnessInnerGlow);
+
+                // Arcade only: vinyl mirror flag
+                if (build.HasVinylMirror)
+                {
+
+                    writer.Write(PresetRide.VinylMirrorTag);
+                    writer.Write(this.Mirror == eBoolean.True ? (byte)1 : (byte)0);
+
+                }
 
                 array = ms.ToArray();
 
@@ -522,6 +570,14 @@ namespace Nikki.Support.Carbon.Class
             this.SwatchInnerGlow = reader.ReadNullTermUTF8();
             this.SaturationInnerGlow = reader.ReadByte();
             this.BrightnessInnerGlow = reader.ReadByte();
+
+            // Arcade only: vinyl mirror flag, if exported for a build that has it
+            if (reader.BaseStream.Length - reader.BaseStream.Position >= 4 + 1 && reader.ReadUInt32() == PresetRide.VinylMirrorTag)
+            {
+
+                this.Mirror = reader.ReadByte() == 0 ? eBoolean.False : eBoolean.True;
+
+            }
         }
 
         #endregion

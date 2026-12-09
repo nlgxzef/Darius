@@ -49,7 +49,7 @@ namespace Nikki.Utils
 			for (int i = 0; i < diff; ++i) bw.Write(pattern);
 		}
 
-		public static void GeneratePadding(this BinaryWriter bw, string mark, Alignment alignment)
+		public static void GeneratePadding(this BinaryWriter bw, Alignment alignment)
 		{
 			if (bw.BaseStream.Position == 0) return;
 
@@ -69,7 +69,7 @@ namespace Nikki.Utils
 				bw.Write((int)0); // write flags
 
 				bw.WriteNullTermUTF8("Padding Block", 0x20); // write type of block
-				bw.WriteNullTermUTF8(mark, 0x20); // write watermark passed
+				bw.WriteBytes(0, 0x20); // field the watermark of the saving tool was written in
 
 				while (bw.BaseStream.Position < end) bw.Write((byte)0); // write the rest
 
@@ -92,14 +92,14 @@ namespace Nikki.Utils
 				bw.Write((int)0); // write flags
 
 				bw.WriteNullTermUTF8("Padding Block", 0x20); // write type of block
-				bw.WriteNullTermUTF8(mark, 0x20); // write watermark passed
+				bw.WriteBytes(0, 0x20); // field the watermark of the saving tool was written in
 
 				while (bw.BaseStream.Position < end) bw.Write((byte)0); // write the rest
 
 			}
 		}
 	
-		private static void MakeBigAlign(this BinaryWriter bw, string mark, int alignment)
+		private static void MakeBigAlign(this BinaryWriter bw, int alignment)
 		{
 			if (bw.BaseStream.Position == 0) return;
 
@@ -119,12 +119,12 @@ namespace Nikki.Utils
 			bw.Write((int)0); // write flags
 
 			bw.WriteNullTermUTF8("Padding Block", 0x20); // write type of block
-			bw.WriteNullTermUTF8(mark, 0x20); // write watermark passed
+			bw.WriteBytes(0, 0x20); // field the watermark of the saving tool was written in
 
 			while (bw.BaseStream.Position < end) bw.Write((byte)0); // write the rest
 		}
 
-		public static void GenerateAlignment(this BinaryWriter bw, string mark, long position, BinBlockID id)
+		public static void GenerateAlignment(this BinaryWriter bw, long position, BinBlockID id)
 		{
 			int dif;
 
@@ -158,7 +158,7 @@ namespace Nikki.Utils
 				case BinBlockID.Weatherman:
 				case BinBlockID.WWorld:
 					dif = (int)(position % 0x100);
-					MakeBigAlign(bw, mark, dif);
+					MakeBigAlign(bw, dif);
 					return;
 
 				case BinBlockID.WorldAnimHeader:
@@ -168,7 +168,7 @@ namespace Nikki.Utils
 				case BinBlockID.WorldAnimPointer:
 					if ((byte)position == (byte)bw.BaseStream.Position) return;
 					dif = (int)(position % 0x100);
-					MakeBigAlign(bw, mark, dif);
+					MakeBigAlign(bw, dif);
 					return;
 
 				default:
@@ -176,7 +176,7 @@ namespace Nikki.Utils
 					if (Map.BlockToAlignment.TryGetValue(id, out var align))
 					{
 
-						GeneratePadding(bw, mark, align);
+						GeneratePadding(bw, align);
 
 					}
 
@@ -186,7 +186,7 @@ namespace Nikki.Utils
 
 						dif = (int)(position % 0x10);
 						align = new Alignment(dif, Alignment.AlignmentType.Actual);
-						GeneratePadding(bw, mark, align);
+						GeneratePadding(bw, align);
 
 					}
 

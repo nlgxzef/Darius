@@ -9,6 +9,7 @@ namespace Nikki.Support.Shared.Parts.TPKParts
 	/// <summary>
 	/// A unit frame that is used in <see cref="AnimSlot"/>.
 	/// </summary>
+	[TypeConverter(typeof(ExpandableObjectConverter))]
 	public class FrameEntry
 	{
 		/// <summary>

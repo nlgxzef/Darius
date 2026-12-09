@@ -72,7 +72,7 @@ namespace Nikki.Support.Undercover.Framework
             public uint unknown2;
         }
 
-        internal override void Assemble(BinaryWriter bw, string mark)
+        internal override void Assemble(BinaryWriter bw)
         {
             if (this.Count == 0) return;
 
@@ -116,8 +116,8 @@ namespace Nikki.Support.Undercover.Framework
                         nameKey = lv.LiveryKey,
                         skinNameKey = lv.SkinKey,
                         name2Key = lv.VectorKey,
-                        unknown1 = lv.Unknown1,
-                        unknown2 = lv.Unknown2
+                        unknown1 = lv.PlacementStartIndex,
+                        unknown2 = lv.PlacementEndIndex
                     });
                 }
                 skinRegions.Add(new AssembleSkinRegions()
@@ -133,7 +133,7 @@ namespace Nikki.Support.Undercover.Framework
             }
 
 
-            bw.GeneratePadding(mark, this.Alignment);
+            bw.GeneratePadding(this.Alignment);
 
             bw.WriteEnum(BinBlockID.SkinRegionDB);
             var size = 6 * 4 + skinRegions.Count * 4 * 7 + skins.Count * 4 * 3 + transforms.Count * 4 * 7 + liveries.Count * 4 * 5;

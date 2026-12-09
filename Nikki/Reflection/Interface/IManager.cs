@@ -99,6 +99,17 @@ namespace Nikki.Reflection.Interface
 		void Export(object value, BinaryWriter bw, bool serialized = true);
 
 		/// <summary>
+		/// Exports collection with CollectionName specified in the layout of a build of the game.
+		/// </summary>
+		/// <param name="cname">CollectionName of a collection to export.</param>
+		/// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
+		/// <param name="serialized">True if collection exported should be serialized; 
+		/// false otherwise.</param>
+		/// <param name="build">Name of the build to export for; null or empty means the default
+		/// (PC) layout. Managers whose data is the same in every build ignore it.</param>
+		void Export(string cname, BinaryWriter bw, bool serialized, string build);
+
+		/// <summary>
 		/// Imports collection from file provided and attempts to add it to the end of 
 		/// this <see cref="IManager"/> in case it does not exist.
 		/// </summary>

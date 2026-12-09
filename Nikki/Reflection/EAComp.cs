@@ -68,5 +68,21 @@ namespace Nikki.Reflection
         /// DXT5 Compression identifier in Part 5 of <see cref="TPKBlock"/>.
         /// </summary>
         public const uint DXT5_32 = 0x35545844;
+
+        /// <summary>
+        /// ATI2 (two channel, as BC5) Compression identifier in Part 5 of <see cref="TPKBlock"/>, which NFS World's normal
+        /// maps use.
+        /// </summary>
+        public const uint ATI2_32 = 0x32495441;
+
+        /// <summary>
+        /// 8 bit luminance (D3DFMT_L8) in Part 5 of <see cref="TPKBlock"/>, which NFS World's vinyls use.
+        /// </summary>
+        public const uint L8_32 = 50;
+
+        /// <summary>
+        /// BC5U, the name newer .dds tools give ATI2.
+        /// </summary>
+        public const uint BC5U_32 = 0x55354342;
     }
 }

@@ -163,7 +163,7 @@ namespace Nikki.Support.Prostreet.Class
 			bw.Write(hash_offset);
 			bw.Write(text_offset);
 			bw.WriteNullTermUTF8(this._collection_name, 0x10);
-			bw.WriteNullTermUTF8(this.Watermark, 0x20);
+			bw.WriteBytes(0, 0x20); // field the watermark of the saving tool was written in
 
 			int length = 0;
 

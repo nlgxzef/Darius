@@ -522,6 +522,7 @@ namespace Nikki.Core
 		/// <returns>True if collection with CollectionName specified exists; otherwise, false.</returns>
 		public bool Contains(string cname)
 		{
+			cname = this.ResolveCollectionName(cname);
 			for (int loop = 0; loop < this._size; ++loop)
 			{
 
@@ -754,6 +755,20 @@ namespace Nikki.Core
 			}
 		}
 
+		/// <summary>
+		/// Exports collection with CollectionName specified in the layout of a build of the game.
+		/// </summary>
+		/// <param name="cname">CollectionName of a collection to export.</param>
+		/// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
+		/// <param name="serialized">True if collection exported should be serialized; 
+		/// false otherwise.</param>
+		/// <param name="build">Name of the build to export for; null or empty means the default
+		/// (PC) layout. This manager's data is the same in every build, so it ignores it.</param>
+		public virtual void Export(string cname, BinaryWriter bw, bool serialized, string build)
+		{
+			this.Export(cname, bw, serialized);
+		}
+
 		#endregion
 
 		#region Import
@@ -779,6 +794,7 @@ namespace Nikki.Core
 		/// the entire <see cref="Manager{T}"/>.</returns>
 		public int IndexOf(string cname)
 		{
+			cname = this.ResolveCollectionName(cname);
 			for (int loop = 0; loop < this._size; ++loop)
 			{
 
@@ -832,6 +848,16 @@ namespace Nikki.Core
 		#region Find
 
 		/// <summary>
+		/// Turns a CollectionName into the one this manager stores the collection under, before
+		/// <see cref="Contains(string)"/>, <see cref="IndexOf(string)"/>, <see cref="Find(string)"/> and
+		/// <see cref="FindIndex(string)"/> look it up. Managers whose collections have different names
+		/// in different builds of the game override it so that every name of a collection finds it.
+		/// </summary>
+		/// <param name="cname">CollectionName to resolve.</param>
+		/// <returns>CollectionName to look up; by default <paramref name="cname"/> itself.</returns>
+		protected virtual string ResolveCollectionName(string cname) => cname;
+
+		/// <summary>
 		/// Searches for a collection that has CollectionName specified within the entire 
 		/// <see cref="Manager{T}"/>.
 		/// </summary>
@@ -839,6 +865,7 @@ namespace Nikki.Core
 		/// <returns>Collection with CollectionName specified, if found; null otherwise.</returns>
 		public T Find(string cname)
 		{
+			cname = this.ResolveCollectionName(cname);
 			for (int loop = 0; loop < this._size; ++loop)
 			{
 
@@ -899,6 +926,7 @@ namespace Nikki.Core
 		/// if found; otherwise -1.</returns>
 		public int FindIndex(string cname)
 		{
+			cname = this.ResolveCollectionName(cname);
 			for (int loop = 0; loop < this._size; ++loop)
 			{
 
@@ -1432,8 +1460,7 @@ namespace Nikki.Core
 		/// Assembles collection data into byte buffers.
 		/// </summary>
 		/// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
-		/// <param name="mark">Watermark to put in the padding blocks.</param>
-		internal abstract void Assemble(BinaryWriter bw, string mark);
+		internal abstract void Assemble(BinaryWriter bw);
 
 		/// <summary>
 		/// Disassembles data into separate collections in this <see cref="IManager"/>.

@@ -67,17 +67,18 @@ namespace Nikki.Support.MostWanted.Framework
 		private void AssembleUnique(BinaryWriter bw)
 		{
 
-			this._db.STRBlocks.Assemble(bw, this._options.Watermark);
-			this._db.Materials.Assemble(bw, this._options.Watermark);
-			this._db.TPKBlocks.Assemble(bw, this._options.Watermark);
-            this._db.CarTypeInfos.Assemble(bw, this._options.Watermark);
-			this._db.SlotTypes.Assemble(bw, this._options.Watermark);
-			this._db.DBModelParts.Assemble(bw, this._options.Watermark);
-			this._db.Tracks.Assemble(bw, this._options.Watermark);
-			this._db.SunInfos.Assemble(bw, this._options.Watermark);
-			this._db.Collisions.Assemble(bw, this._options.Watermark);
-			this._db.PresetRides.Assemble(bw, this._options.Watermark);
-			this._db.FNGroups.Assemble(bw, this._options.Watermark);
+			this._db.STRBlocks.Assemble(bw);
+			this._db.Materials.Assemble(bw);
+			this._db.TPKBlocks.Assemble(bw);
+            this._db.CarTypeInfos.Assemble(bw);
+			this._db.SlotTypes.Assemble(bw);
+			this._db.DBModelParts.Assemble(bw);
+			this._db.Tracks.Assemble(bw);
+			this._db.SunInfos.Assemble(bw);
+			this._db.AnimDirectories.Assemble(bw);
+			this._db.Collisions.Assemble(bw);
+			this._db.PresetRides.Assemble(bw);
+			this._db.FNGroups.Assemble(bw);
 		}
 
 		private void WriteFromStream()
@@ -118,17 +119,18 @@ namespace Nikki.Support.MostWanted.Framework
 
 		private void Assemble(BinaryWriter bw, BinaryReader br)
 		{
-			this._db.STRBlocks.Assemble(bw, this._options.Watermark);
-			this._db.Materials.Assemble(bw, this._options.Watermark);
-			this._db.TPKBlocks.Assemble(bw, this._options.Watermark);
-            this._db.CarTypeInfos.Assemble(bw, this._options.Watermark);
-			this._db.SlotTypes.Assemble(bw, this._options.Watermark);
-			this._db.DBModelParts.Assemble(bw, this._options.Watermark);
-			this._db.Tracks.Assemble(bw, this._options.Watermark);
-			this._db.SunInfos.Assemble(bw, this._options.Watermark);
-			this._db.Collisions.Assemble(bw, this._options.Watermark);
-			this._db.PresetRides.Assemble(bw, this._options.Watermark);
-			this._db.FNGroups.Assemble(bw, this._options.Watermark);
+			this._db.STRBlocks.Assemble(bw);
+			this._db.Materials.Assemble(bw);
+			this._db.TPKBlocks.Assemble(bw);
+            this._db.CarTypeInfos.Assemble(bw);
+			this._db.SlotTypes.Assemble(bw);
+			this._db.DBModelParts.Assemble(bw);
+			this._db.Tracks.Assemble(bw);
+			this._db.SunInfos.Assemble(bw);
+			this._db.AnimDirectories.Assemble(bw);
+			this._db.Collisions.Assemble(bw);
+			this._db.PresetRides.Assemble(bw);
+			this._db.FNGroups.Assemble(bw);
 			this.WriteBlockOffsets(bw, br);
 		}
 
@@ -159,6 +161,7 @@ namespace Nikki.Support.MostWanted.Framework
 
 					case BinBlockID.Nikki:
 					case BinBlockID.Tracks:
+					case BinBlockID.AnimDirectory:
 					case BinBlockID.SunInfos:
 					case BinBlockID.FEngFiles:
 					case BinBlockID.Materials:
@@ -179,7 +182,7 @@ namespace Nikki.Support.MostWanted.Framework
 						break;
 
 					default:
-						bw.GenerateAlignment(this._options.Watermark, off, id);
+						bw.GenerateAlignment(off, id);
 						bw.WriteEnum(id);
 						bw.Write(size);
 						bw.Write(br.ReadBytes(size));

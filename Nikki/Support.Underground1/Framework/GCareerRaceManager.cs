@@ -68,12 +68,11 @@ namespace Nikki.Support.Underground1.Framework
 		/// Assembles collection data into byte buffers.
 		/// </summary>
 		/// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
-		/// <param name="mark">Watermark to put in the padding blocks.</param>
-		internal override void Assemble(BinaryWriter bw, string mark)
+		internal override void Assemble(BinaryWriter bw)
 		{
 			if (this.Count == 0) return;
 
-			bw.GeneratePadding(mark, this.Alignment);
+			bw.GeneratePadding(this.Alignment);
 
 			var size = 8 + this._upgrade_info.Length; // add length of upgrade info
 			size += 8 + this.Count * GCareerRace.BaseClassSize; // add length of races

@@ -39,12 +39,12 @@ namespace Nikki.Support.Prostreet.Framework
         }
 
 
-        internal override void Assemble(BinaryWriter bw, string mark) {
+        internal override void Assemble(BinaryWriter bw) {
             if (this.Count == 0) return;
 
             //this.SortByKey();
 
-            bw.GeneratePadding(mark, this.Alignment);
+            bw.GeneratePadding(this.Alignment);
 
             bw.Write(0);
             bw.Write(0); //force additional padding block

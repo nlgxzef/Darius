@@ -105,7 +105,7 @@ namespace Nikki.Support.Undercover.Framework
 			return result;
 		}
 
-		private Dictionary<string, int> MakeStringList(string mark, out byte[] string_buffer)
+		private Dictionary<string, int> MakeStringList(out byte[] string_buffer)
 		{
 			// Prepare stack
 			var string_dict = new Dictionary<string, int>();
@@ -121,7 +121,7 @@ namespace Nikki.Support.Undercover.Framework
 			length += 0x28;
 			bw.Write(0);
 			bw.Write(0);
-			bw.WriteNullTermUTF8(mark, 0x20);
+			bw.WriteBytes(0, 0x20); // field the watermark of the saving tool was written in
 
 			// Function to write strings to dictionary and return its length
 			var Inject = new Func<string, int, int>((value, len) =>
@@ -793,11 +793,10 @@ namespace Nikki.Support.Undercover.Framework
 		/// writes it with <see cref="BinaryWriter"/> provided.
 		/// </summary>
 		/// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
-		/// <param name="mark">Watermark written when saving.</param>
-		private void Encode(BinaryWriter bw, string mark)
+		private void Encode(BinaryWriter bw)
 		{
 			// Get string map
-			var string_dict = this.MakeStringList(mark, out var string_buffer);
+			var string_dict = this.MakeStringList(out var string_buffer);
 
 			// Get struct map
 			var numstructs = this.MakeStructList(string_dict, out var struct_buffer);
@@ -986,12 +985,11 @@ namespace Nikki.Support.Undercover.Framework
 		/// Assembles collection data into byte buffers.
 		/// </summary>
 		/// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
-		/// <param name="mark">Watermark to put in the padding blocks.</param>
-		internal override void Assemble(BinaryWriter bw, string mark)
+		internal override void Assemble(BinaryWriter bw)
 		{
 			if (this.Count == 0) return;
-			bw.GeneratePadding(mark, this.Alignment);
-			this.Encode(bw, mark);
+			bw.GeneratePadding(this.Alignment);
+			this.Encode(bw);
 		}
 
 		/// <summary>

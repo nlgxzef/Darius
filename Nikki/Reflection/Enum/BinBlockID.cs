@@ -101,6 +101,11 @@
         CarTypeInfos = 0x00034600, // 0x10 Modular
 
         /// <summary>
+        /// 0x0003CE14 NFS World data table (VINYLOFFSETTABLE, LOGOOFFSETTABLE)
+        /// </summary>
+        DataTable = 0x0003CE14, // 0x10 Actual
+
+        /// <summary>
         /// 0x00034601 BCHUNK_SPEED_SKININFO_TABLE
         /// </summary>
         CarSkins = 0x00034601, // 0x10 Modular

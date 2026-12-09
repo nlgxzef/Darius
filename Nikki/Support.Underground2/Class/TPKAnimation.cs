@@ -85,7 +85,18 @@ namespace Nikki.Support.Underground2.Class
         /// <returns>Memory casted copy of the object.</returns>
         public override Collectable MemoryCast(string CName)
         {
-            throw new NotImplementedException();
+            var result = new TPKAnimation(CName) { _version = this._version };
+
+            foreach (var slot in this._anim_slots)
+            {
+
+                var copy = (OldAnimSlot)slot.PlainCopy();
+                copy.BinKey = slot.BinKey; // can differ from the hash of the name, when the name was cut short in the file
+                result._anim_slots.Add(copy);
+
+            }
+
+            return result;
         }
 
         /// <summary>

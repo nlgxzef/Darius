@@ -183,6 +183,33 @@ namespace Nikki.Support.MostWanted.Class
 
 		#region Internal Methods
 
+        /// <summary>
+        /// Casts all attributes from this object to another one: its textures, texture pages and animations.
+        /// </summary>
+        /// <param name="CName">CollectionName of the new created object.</param>
+        /// <returns>Memory casted copy of the object.</returns>
+        public override Nikki.Reflection.Abstract.Collectable MemoryCast(string CName)
+        {
+            var result = new TPKBlock(CName, this.Manager);
+            base.MemoryCast(this, result);
+
+            // The old animation pack keeps its own format, which this game saves after the texture pack
+            result._oldAnimations = (TPKAnimation)this._oldAnimations.MemoryCast(CName);
+
+            foreach (var page in this.TexturePages) result.TexturePages.Add((TexturePage)page.PlainCopy());
+
+            foreach (Texture texture in this.Textures)
+            {
+
+                var copy = (Texture)texture.MemoryCast(texture.CollectionName);
+                copy.TPK = result;
+                result.Textures.Add(copy);
+
+            }
+
+            return result;
+        }
+
 		/// <summary>
 		/// Assembles <see cref="TPKBlock"/> into a byte array.
 		/// </summary>
@@ -925,7 +952,7 @@ namespace Nikki.Support.MostWanted.Class
             bw.Write((long)0);
             bw.Write(0);
             bw.Write(0x50);
-            bw.WriteNullTermUTF8(this.Watermark, 0x20);
+            bw.WriteBytes(0, 0x20); // field the watermark of the saving tool was written in
             bw.WriteBytes(0, 0x30);
         }
 

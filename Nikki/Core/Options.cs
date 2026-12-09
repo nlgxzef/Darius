@@ -15,7 +15,6 @@ namespace Nikki.Core
 		public static readonly Options Default = new Options()
 		{
 			File = String.Empty,
-			Watermark = $"Nikki by MaxHwoy | {DateTime.Today:MM/dd/yyyy}",
 			MessageShow = false,
 			Compress = false,
 		};
@@ -24,11 +23,6 @@ namespace Nikki.Core
 		/// File to load or save.
 		/// </summary>
 		public string File { get; set; } = String.Empty;
-
-		/// <summary>
-		/// Watermark that is put in saved file.
-		/// </summary>
-		public string Watermark { get; set; } = String.Empty;
 
 		/// <summary>
 		/// True if messages should be showed as message boxes; false if output to console.
@@ -55,24 +49,11 @@ namespace Nikki.Core
 		/// Initializes new instance of <see cref="Options"/>.
 		/// </summary>
 		/// <param name="file">File to load.</param>
-		/// <param name="watermark">Watermark that is put in saved file.</param>
-		public Options(string file, string watermark)
-		{
-			this.File = file ?? String.Empty;
-			this.Watermark = watermark ?? String.Empty;
-		}
-
-		/// <summary>
-		/// Initializes new instance of <see cref="Options"/>.
-		/// </summary>
-		/// <param name="file">File to load.</param>
-		/// <param name="watermark">Watermark that is put in saved file.</param>
 		/// <param name="message_show">True if messages should be showed in message 
 		/// boxes; false if they should be printed to console.</param>
-		public Options(string file, string watermark, bool message_show)
+		public Options(string file, bool message_show)
 		{
 			this.File = file ?? String.Empty;
-			this.Watermark = watermark ?? String.Empty;
 			this.MessageShow = message_show;
 		}
 
@@ -80,14 +61,12 @@ namespace Nikki.Core
 		/// Initializes new instance of <see cref="Options"/>.
 		/// </summary>
 		/// <param name="file">File to load.</param>
-		/// <param name="watermark">Watermark that is put in saved file.</param>
 		/// <param name="message_show">True if messages should be showed in message 
 		/// boxes; false if they should be printed to console.</param>
 		/// <param name="compress">True if compress on the output; false otherwise.</param>
-		public Options(string file, string watermark, bool message_show, bool compress)
+		public Options(string file, bool message_show, bool compress)
 		{
 			this.File = file ?? String.Empty;
-			this.Watermark = watermark ?? String.Empty;
 			this.MessageShow = message_show;
 			this.Compress = compress;
 		}

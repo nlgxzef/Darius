@@ -39,6 +39,11 @@
 		/// 
 		/// </summary>
 		hkpConvexTransformShape = 0xFA0272A2,
+
+		/// <summary>
+		///
+		/// </summary>
+		hkpCylinderShape = 0x27F89FED,
 	}
 
 }

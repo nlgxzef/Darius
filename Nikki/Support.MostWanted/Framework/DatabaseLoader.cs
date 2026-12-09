@@ -31,6 +31,7 @@ namespace Nikki.Support.MostWanted.Framework
 		private Block slottypes;
 		private Block strblocks;
 		private Block suninfos;
+		private Block animdirectory;
 		private Block tpkblocks;
 		private Block tracks;
 
@@ -46,6 +47,7 @@ namespace Nikki.Support.MostWanted.Framework
 			this.collisions = new Block(BinBlockID.DBCarBounds);
 			this.dbmodelparts = new Block(BinBlockID.DBCarParts);
 			this.suninfos = new Block(BinBlockID.SunInfos);
+			this.animdirectory = new Block(BinBlockID.AnimDirectory);
 			this.tracks = new Block(BinBlockID.Tracks);
 			this.fngroups = new Block(BinBlockID.FEngFiles);
 			this.strblocks = new Block(BinBlockID.STRBlocks);
@@ -116,6 +118,7 @@ namespace Nikki.Support.MostWanted.Framework
             this._db.CarTypeInfos.Disassemble(br, this.cartypeinfos);
 			this._db.DBModelParts.Disassemble(br, this.dbmodelparts);
 			this._db.SunInfos.Disassemble(br, this.suninfos);
+			this._db.AnimDirectories.Disassemble(br, this.animdirectory);
 			this._db.Tracks.Disassemble(br, this.tracks);
 			this._db.Collisions.Disassemble(br, this.collisions);
 			this._db.PresetRides.Disassemble(br, this.presetrides);
@@ -207,6 +210,10 @@ namespace Nikki.Support.MostWanted.Framework
 
 					case BinBlockID.DBCarParts:
 						this.dbmodelparts.Offsets.Add(off);
+						goto default;
+
+					case BinBlockID.AnimDirectory:
+						this.animdirectory.Offsets.Add(off);
 						goto default;
 
 					case BinBlockID.SunInfos:

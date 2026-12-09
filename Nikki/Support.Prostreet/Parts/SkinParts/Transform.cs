@@ -47,7 +47,7 @@ namespace Nikki.Support.Prostreet.Parts.SkinParts
         [Category("Primary")]
         public float Rotation {
             get => (float)(this._rotation * 180.0 / Math.PI);
-            set => this._rotation = (float)(value * Math.PI / 180.0);
+            set { if (value != this.Rotation) this._rotation = (float)(value * Math.PI / 180.0); } // the value it shows keeps every bit
         }
 
 

@@ -34,12 +34,12 @@ namespace Nikki.Support.Undercover.Framework {
         }
 
 
-        internal override void Assemble(BinaryWriter bw, string mark) {
+        internal override void Assemble(BinaryWriter bw) {
             if (this.Count == 0) return;
 
             //this.SortByKey();
 
-            bw.GeneratePadding(mark, this.Alignment);
+            bw.GeneratePadding(this.Alignment);
 
             bw.Write(0);
             bw.Write(0); //force additional padding block
@@ -58,7 +58,7 @@ namespace Nikki.Support.Undercover.Framework {
         }
 
         // EventSequence learns the field types of each event in a table all files share, so one file at a time
-        private static readonly object _type_learning = new object();
+        internal static readonly object _type_learning = new object();
 
         internal override void Disassemble(BinaryReader br, Block block) {
             lock (_type_learning) {

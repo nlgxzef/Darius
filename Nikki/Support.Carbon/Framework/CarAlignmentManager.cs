@@ -81,7 +81,7 @@ namespace Nikki.Support.Carbon.Framework
 		/// Nothing to write here: <see cref="VinylAlignmentManager"/> writes the whole CarAlignmentDB chunk,
 		/// including the cars of this manager.
 		/// </summary>
-		internal override void Assemble(BinaryWriter bw, string mark) { }
+		internal override void Assemble(BinaryWriter bw) { }
 
 		/// <summary>
 		/// Disassembles the cars of CarAlignmentDB.

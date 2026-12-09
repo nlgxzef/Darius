@@ -122,12 +122,14 @@ namespace Nikki.Support.Shared.Class
         /// Represents all <see cref="AnimSlot"/> of this <see cref="TPKBlock"/>.
         /// </summary>
         [Category("Primary")]
+        [TypeConverter(typeof(ExpandableListConverter<AnimSlot>))]
         public List<AnimSlot> Animations { get; }
 
         /// <summary>
         /// Represents all <see cref="TexturePage"/> of this <see cref="TPKBlock"/>.
         /// </summary>
         [Category("Primary")]
+        [TypeConverter(typeof(ExpandableListConverter<TexturePage>))]
         public abstract List<TexturePage> TexturePages { get; }
 
         /// <summary>
@@ -153,11 +155,6 @@ namespace Nikki.Support.Shared.Class
         /// </summary>
         [Category("Primary")]
         public int TexturePageCount => this.TexturePages.Count;
-
-        /// <summary>
-        /// Custom watermark written on assembly.
-        /// </summary>
-        internal string Watermark { get; set; }
 
         /// <summary>
         /// Indicates size of compressed texture header and compression block struct.

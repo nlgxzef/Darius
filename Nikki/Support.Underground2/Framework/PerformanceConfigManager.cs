@@ -22,6 +22,53 @@ namespace Nikki.Support.Underground2.Framework
 	public class PerformanceConfigManager : Manager<PerformanceConfig>
 	{
 		/// <summary>
+		/// What a car without a table of its own gets when the chunk is saved.
+		/// </summary>
+		public enum MissingTableMode : int
+		{
+			/// <summary>
+			/// A copy of a random racer car's table.
+			/// </summary>
+			RandomCar = 0,
+
+			/// <summary>
+			/// A copy of the default car's table (<see cref="DefaultCar"/>).
+			/// </summary>
+			DefaultCar = 1,
+
+			/// <summary>
+			/// One setup with all stock parts, like any traffic car.
+			/// </summary>
+			Empty = 2,
+
+			/// <summary>
+			/// The racer cars' tables in turn, from the first racer onwards, starting over after the last one.
+			/// </summary>
+			RollOver = 3,
+
+			/// <summary>
+			/// Nothing: the tables are saved as they are, in their order, like Binarius before v2.12.
+			/// </summary>
+			Ignore = 4,
+		}
+
+		/// <summary>
+		/// The car whose table <see cref="MissingTableMode.DefaultCar"/> copies: the car the game falls back to.
+		/// </summary>
+		public const string DefaultCar = "FOCUS";
+
+		/// <summary>
+		/// What cars without a table of their own get when the chunk is saved. Random car by default.
+		/// </summary>
+		public static MissingTableMode MissingTables { get; set; } = MissingTableMode.RandomCar;
+
+		/// <summary>
+		/// What cars without a table of their own get when this manager's file is saved, in place of
+		/// <see cref="MissingTables"/>; null to use that. Set by an endscript, it lasts as long as the file stays loaded.
+		/// </summary>
+		public MissingTableMode? SessionMissingTables { get; set; }
+
+		/// <summary>
 		/// Game to which the class belongs to.
 		/// </summary>
 		public override GameINT GameINT => GameINT.Underground2;
@@ -76,8 +123,7 @@ namespace Nikki.Support.Underground2.Framework
 		/// PhysicsExtrema and the class acceleration curves.
 		/// </summary>
 		/// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
-		/// <param name="mark">Watermark to put in the padding blocks.</param>
-		internal override void Assemble(BinaryWriter bw, string mark)
+		internal override void Assemble(BinaryWriter bw)
 		{
 			this.LastWarning = null;
 
@@ -101,13 +147,23 @@ namespace Nikki.Support.Underground2.Framework
 			if (curves is null || curves.Count != ClassAccelerationCurveManager.NumClasses)
 				throw new Exception($"PerformanceConfig chunk needs {ClassAccelerationCurveManager.NumClasses} ClassAccelerationCurve collections (CLASS_0 to CLASS_3).");
 
-			// One table per car, in car order; a car without a table gets a copy of a random racer's
+			var mode = this.SessionMissingTables ?? MissingTables;
+
+			if (mode == MissingTableMode.Ignore)
+			{
+				this.AssembleAsIs(bw, cars, pairs, curves);
+				return;
+			}
+
+			// One table per car, in car order; what a car without a table gets depends on MissingTables
 			var tables = new List<PerformanceConfig>();
 			var used = new HashSet<PerformanceConfig>();
 			var copied = new List<string>();
 			var stock = new List<string>();
 			List<PerformanceConfig> donors = null;
 			PerformanceConfig previous = null;
+			PerformanceConfig fallback = mode == MissingTableMode.DefaultCar ? this.FindTable(DefaultCar) : null; // before any copy is added
+			int rolled = 0;
 
 			foreach (var car in cars)
 			{
@@ -115,14 +171,35 @@ namespace Nikki.Support.Underground2.Framework
 
 				if (table is null)
 				{
-					donors ??= this.FindDonors(cars); // before any copy is added
+					PerformanceConfig donor = null;
+
+					switch (mode)
+					{
+						case MissingTableMode.DefaultCar:
+							donor = fallback;
+							break;
+
+						case MissingTableMode.RollOver:
+							// The racers' tables in car order, starting over after the last one, like the old
+							// Unlimiter filling the empty slots of the table array from its start (racers only)
+							donors ??= this.FindDonors(cars); // before any copy is added
+							if (donors.Count > 0) donor = donors[rolled++ % donors.Count];
+							break;
+
+						case MissingTableMode.Empty:
+							break;
+
+						default:
+							donors ??= this.FindDonors(cars); // before any copy is added
+							if (donors.Count > 0) donor = donors[Random.Shared.Next(donors.Count)];
+							break;
+					}
 
 					table = new PerformanceConfig() { Manager = this };
 					table.SetName(car.CollectionName);
 
-					if (donors.Count > 0)
+					if (donor != null)
 					{
-						var donor = donors[Random.Shared.Next(donors.Count)];
 						CopyTable(donor, table);
 						copied.Add($"{car.CollectionName} from {donor.CollectionName}");
 					}
@@ -152,16 +229,51 @@ namespace Nikki.Support.Underground2.Framework
 				warnings.Add($"PerformanceConfigs: no CarTypeInfo named {String.Join(", ", orphans)}, so these tables were not saved.");
 
 			if (copied.Count > 0)
-				warnings.Add($"PerformanceConfigs: cars without a table got a copy of a random racer car's: {String.Join(", ", copied)}.");
+			{
+				var how = mode switch
+				{
+					MissingTableMode.DefaultCar => "the default car's",
+					MissingTableMode.RollOver => "the racer cars' in turn, rolling over from the first racer",
+					_ => "a random racer car's",
+				};
+
+				warnings.Add($"PerformanceConfigs: cars without a table got a copy of {how}: {String.Join(", ", copied)}.");
+			}
 
 			if (stock.Count > 0)
-				warnings.Add($"PerformanceConfigs: {String.Join(", ", stock)} had no table and got a single stock setup, as no racer car has setups to copy.");
+			{
+				var why = mode switch
+				{
+					MissingTableMode.Empty => "as set",
+					MissingTableMode.DefaultCar => $"as the default car {DefaultCar} has no table to copy",
+					_ => "as no racer car has setups to copy",
+				};
+
+				warnings.Add($"PerformanceConfigs: {String.Join(", ", stock)} had no table and got a single stock setup, {why}.");
+			}
 
 			if (warnings.Count > 0) this.LastWarning = String.Join(Environment.NewLine, warnings);
 
+			this.Write(bw, tables, pairs, curves);
+		}
+
+		// The tables as they are, in their order: none is added, moved or dropped
+		private void AssembleAsIs(BinaryWriter bw, CarTypeInfoManager cars, List<PhysicsExtrema> pairs, ClassAccelerationCurveManager curves)
+		{
+			var tables = this.ToList();
+			var missing = cars.Where(c => this.FindTable(c.CollectionName) is null).Select(c => c.CollectionName).ToList();
+
+			if (missing.Count > 0)
+				this.LastWarning = $"PerformanceConfigs: {String.Join(", ", missing)} had no table and were left without one, as set; the tables were saved as they are.";
+
+			this.Write(bw, tables, pairs, curves);
+		}
+
+		private void Write(BinaryWriter bw, List<PerformanceConfig> tables, List<PhysicsExtrema> pairs, ClassAccelerationCurveManager curves)
+		{
 			var size = tables.Sum(t => 8 + t.Size) + 8 + PhysicsExtremaManager.BlockSize + 8 + ClassAccelerationCurveManager.NumClasses * ClassAccelerationCurve.BaseClassSize;
 
-			bw.GeneratePadding(mark, this.Alignment);
+			bw.GeneratePadding(this.Alignment);
 
 			bw.WriteEnum(BinBlockID.PerformanceConfigs);
 			bw.Write(size);

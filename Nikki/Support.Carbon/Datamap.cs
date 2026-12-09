@@ -27,10 +27,29 @@ namespace Nikki.Support.Carbon
 		public override string GameSTR => this.GameINT.ToString();
 
 		/// <summary>
-		/// Initializes new instance of <see cref="Datamap"/>.
+		/// Build of NFS Carbon this database is for.
 		/// </summary>
-		public Datamap() : base()
+		public CarbonBuild Build { get; }
+
+		/// <summary>
+		/// Initializes new instance of <see cref="Datamap"/> for the PC build.
+		/// </summary>
+		public Datamap() : this(CarbonBuild.PC) { }
+
+		/// <summary>
+		/// Initializes new instance of <see cref="Datamap"/> for a build of NFS Carbon.
+		/// </summary>
+		/// <param name="build">Name of the build (PC or Arcade); null or empty means PC.</param>
+		public Datamap(string build) : this(CarbonBuild.Find(build)) { }
+
+		/// <summary>
+		/// Initializes new instance of <see cref="Datamap"/> for a build of NFS Carbon.
+		/// </summary>
+		/// <param name="build">The build.</param>
+		public Datamap(CarbonBuild build) : base()
 		{
+			this.Build = build ?? CarbonBuild.PC;
+
 			this.Managers.Add(new CarTypeInfoManager(this));
 			this.Managers.Add(new CollisionManager(this));
 			this.Managers.Add(new DBModelPartManager(this));
@@ -42,6 +61,7 @@ namespace Nikki.Support.Carbon
 			this.Managers.Add(new SlotTypeManager(this));
 			this.Managers.Add(new STRBlockManager(this));
 			this.Managers.Add(new SunInfoManager(this));
+			this.Managers.Add(new AnimDirectoryManager(this));
 			this.Managers.Add(new TPKBlockManager(this));
 			this.Managers.Add(new TrackManager(this));
 			this.Managers.Add(new VectorVinylManager(this));
@@ -166,6 +186,18 @@ namespace Nikki.Support.Carbon
 			{
 				var manager = this.GetManager(typeof(STRBlockManager));
 				return manager == null ? null : manager as STRBlockManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="AnimDirectory"/>.
+		/// </summary>
+		public AnimDirectoryManager AnimDirectories
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(AnimDirectoryManager));
+				return manager == null ? null : manager as AnimDirectoryManager;
 			}
 		}
 

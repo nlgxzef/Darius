@@ -80,11 +80,6 @@ namespace Nikki.Support.Underground2.Class
         }
 
         /// <summary>
-        /// Watermark written during assembly.
-        /// </summary>
-        internal string Watermark { get; set; }
-
-        /// <summary>
         /// <see cref="List{T}"/> of <see cref="BankTrigger"/> in this <see cref="GCareer"/>.
         /// </summary>
         [Browsable(false)]
@@ -332,7 +327,7 @@ namespace Nikki.Support.Underground2.Class
             strw.Write((byte)0);
             strw.WriteEnum(BinBlockID.Nikki);
             strw.WriteNullTermUTF8(this._collection_name);
-            strw.WriteNullTermUTF8(this.Watermark);
+            strw.WriteNullTermUTF8(String.Empty); // the string the watermark of the saving tool was written in; read and skipped on load
 
             var GCareerRacesBlock = this.WriteGCareerRaces(strw);
             var WorldShopBlock = this.WriteWorldShops(strw);

@@ -22,6 +22,8 @@ namespace Nikki.Utils.EA
             EAComp.DXT1_32 => true,
             EAComp.DXT3_32 => true,
             EAComp.DXT5_32 => true,
+            EAComp.ATI2_32 => true,
+            EAComp.BC5U_32 => true,
             _ => false
         };
 
@@ -35,6 +37,8 @@ namespace Nikki.Utils.EA
             TextureCompressionType.TEXCOMP_DXTC1 => EAComp.DXT1_32,
             TextureCompressionType.TEXCOMP_DXTC3 => EAComp.DXT3_32,
             TextureCompressionType.TEXCOMP_DXTC5 => EAComp.DXT5_32,
+            TextureCompressionType.TEXCOMP_DXTN => EAComp.ATI2_32,
+            TextureCompressionType.TEXCOMP_L8 => EAComp.L8_32,
             TextureCompressionType.TEXCOMP_8BIT => EAComp.P8_32,
             TextureCompressionType.TEXCOMP_8BIT_16 => EAComp.P8_32,
             TextureCompressionType.TEXCOMP_8BIT_64 => EAComp.P8_32,
@@ -70,6 +74,7 @@ namespace Nikki.Utils.EA
 				case (uint)DDS_TYPE.PAL8:
 				case (uint)DDS_TYPE.PAL8A:
 				case (uint)DDS_TYPE.RGBA:
+				case (uint)DDS_TYPE.LUMINANCE:
 					return true;
 
 				default:
@@ -125,6 +130,7 @@ namespace Nikki.Utils.EA
                 case (uint)DDS_TYPE.PAL8:
                 case (uint)DDS_TYPE.PAL8A:
                 case (uint)DDS_TYPE.RGBA:
+                case (uint)DDS_TYPE.LUMINANCE:
                     return true;
 
                 default:

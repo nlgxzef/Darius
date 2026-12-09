@@ -40,6 +40,7 @@ namespace Nikki.Support.Prostreet
 			this.Managers.Add(new SlotTypeManager(this));
 			this.Managers.Add(new STRBlockManager(this));
 			this.Managers.Add(new SunInfoManager(this));
+			this.Managers.Add(new AnimDirectoryManager(this));
 			this.Managers.Add(new TPKBlockManager(this));
 			this.Managers.Add(new TrackManager(this));
 			this.Managers.Add(new VectorVinylManager(this));
@@ -141,6 +142,18 @@ namespace Nikki.Support.Prostreet
 			{
 				var manager = this.GetManager(typeof(STRBlockManager));
 				return manager == null ? null : manager as STRBlockManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="AnimDirectory"/>.
+		/// </summary>
+		public AnimDirectoryManager AnimDirectories
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(AnimDirectoryManager));
+				return manager == null ? null : manager as AnimDirectoryManager;
 			}
 		}
 

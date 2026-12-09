@@ -115,6 +115,22 @@ namespace Nikki.Support.MostWanted.Class
         public string Pvehicle { get; set; } = String.Empty;
 
         /// <summary>
+        /// Filter bits of this <see cref="PresetRide"/> (PresetCar.FilterBits; 0 in every retail preset).
+        /// </summary>
+        [AccessModifiable()]
+        [MemoryCastable()]
+        [Category("Primary")]
+        public uint FilterBits { get; set; }
+
+        /// <summary>
+        /// Physics level of this <see cref="PresetRide"/> (PresetCar.PhysicsLevel; 0 in every retail preset).
+        /// </summary>
+        [AccessModifiable()]
+        [MemoryCastable()]
+        [Category("Primary")]
+        public int PhysicsLevel { get; set; }
+
+        /// <summary>
         /// 
         /// </summary>
         [AccessModifiable()]
@@ -559,7 +575,9 @@ namespace Nikki.Support.MostWanted.Class
             bw.Write(this.Frontend.VltHash());
             bw.Write((int)0);
             bw.Write(this.Pvehicle.VltHash());
-            bw.WriteBytes(0, 0xC);
+            bw.Write((int)0); // high half of VehicleKey
+            bw.Write(this.FilterBits);
+            bw.Write(this.PhysicsLevel);
 
             // Start writing parts
             bw.Write(this.Base.BinHash());
@@ -654,7 +672,9 @@ namespace Nikki.Support.MostWanted.Class
             this.Frontend = br.ReadUInt32().VltString(LookupReturn.EMPTY);
             br.BaseStream.Position += 4;
             this.Pvehicle = br.ReadUInt32().VltString(LookupReturn.EMPTY);
-            br.BaseStream.Position += 0xC;
+            br.BaseStream.Position += 4; // high half of VehicleKey
+            this.FilterBits = br.ReadUInt32();
+            this.PhysicsLevel = br.ReadInt32();
 
             // Start reading parts
             this.Base = br.ReadUInt32().BinString(LookupReturn.EMPTY);
@@ -848,6 +868,10 @@ namespace Nikki.Support.MostWanted.Class
                 writer.WriteNullTermUTF8(this.WheelManufacturer);
                 writer.WriteNullTermUTF8(this.Misc);
 
+                // Added in 2.12; older files end before them
+                writer.Write(this.FilterBits);
+                writer.Write(this.PhysicsLevel);
+
                 array = ms.ToArray();
 
             }
@@ -953,6 +977,13 @@ namespace Nikki.Support.MostWanted.Class
             this.CV = reader.ReadNullTermUTF8();
             this.WheelManufacturer = reader.ReadNullTermUTF8();
             this.Misc = reader.ReadNullTermUTF8();
+
+            // Added in 2.12, only in files saved by 2.12 and later
+            if (reader.BaseStream.Length - reader.BaseStream.Position >= 8)
+            {
+                this.FilterBits = reader.ReadUInt32();
+                this.PhysicsLevel = reader.ReadInt32();
+            }
         }
 
         #endregion

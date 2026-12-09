@@ -1,6 +1,7 @@
 ﻿using CoreExtensions.Conversions;
 using CoreExtensions.IO;
 using Nikki.Reflection.Abstract;
+using Nikki.Reflection.Attributes;
 using Nikki.Reflection.Enum;
 using Nikki.Support.Shared.Class;
 using Nikki.Utils;
@@ -16,6 +17,7 @@ namespace Nikki.Support.Shared.Parts.TPKParts
 	/// <summary>
 	/// A unit animation block for <see cref="TPKBlock"/>.
 	/// </summary>
+	[TypeConverter(typeof(ExpandableObjectConverter))]
 	public class AnimSlot : SubPart
 	{
 		private string _name = String.Empty;
@@ -23,6 +25,7 @@ namespace Nikki.Support.Shared.Parts.TPKParts
 		/// <summary>
 		/// Name of this <see cref="AnimSlot"/>.
 		/// </summary>
+		[AccessModifiable()]
 		[Category("Main")]
 		public string Name
 		{
@@ -35,22 +38,25 @@ namespace Nikki.Support.Shared.Parts.TPKParts
 		}
 
 		/// <summary>
-		/// Binary memory hash of the name.
+		/// Binary memory hash of the name. Setting the name sets it; it can differ from the hash of the name when the
+		/// name was cut short in the file.
 		/// </summary>
+		[AccessModifiable()]
 		[Category("Main")]
-		[ReadOnly(true)]
 		[TypeConverter(typeof(HexConverter))]
 		public uint BinKey { get; set; }
 
 		/// <summary>
 		/// Number of frames shown per second.
 		/// </summary>
+		[AccessModifiable()]
 		[Category("Primary")]
 		public byte FramesPerSecond { get; set; }
 
 		/// <summary>
 		/// Time base of this <see cref="AnimSlot"/>.
 		/// </summary>
+		[AccessModifiable()]
 		[Category("Primary")]
 		public byte TimeBase { get; set; }
 		
@@ -58,6 +64,7 @@ namespace Nikki.Support.Shared.Parts.TPKParts
 		/// Frame textures of this <see cref="AnimSlot"/>.
 		/// </summary>
 		[Category("Primary")]
+		[TypeConverter(typeof(ExpandableListConverter<FrameEntry>))]
 		public List<FrameEntry> FrameTextures { get; }
 
 		/// <summary>

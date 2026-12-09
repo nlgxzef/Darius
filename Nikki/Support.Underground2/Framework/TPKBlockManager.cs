@@ -65,24 +65,22 @@ namespace Nikki.Support.Underground2.Framework
 		/// Assembles collection data into byte buffers.
 		/// </summary>
 		/// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
-		/// <param name="mark">Watermark to put in the padding blocks.</param>
-		internal override void Assemble(BinaryWriter bw, string mark)
+		internal override void Assemble(BinaryWriter bw)
 		{
 			if (this.Count == 0) return;
 
 			foreach (var collection in this)
 			{
-				bw.GeneratePadding(mark, this.Alignment);
+				bw.GeneratePadding(this.Alignment);
 
 				if (collection.TexturePageCount > 0)
 				{
 
 					collection.WriteTexturePages(bw);
-					bw.GeneratePadding(mark, this.Alignment);
+					bw.GeneratePadding(this.Alignment);
 
 				}
 
-				collection.Watermark = mark;
 				collection.Assemble(bw);
 
 			}
@@ -209,7 +207,7 @@ namespace Nikki.Support.Underground2.Framework
 					{
 
 						collection.WriteTexturePages(bw);
-						bw.GeneratePadding(String.Empty, this.Alignment);
+						bw.GeneratePadding(this.Alignment);
 
 					}
 

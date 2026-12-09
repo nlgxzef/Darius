@@ -1,14 +1,16 @@
 ﻿using Nikki.Reflection.Abstract;
 using Nikki.Reflection.Attributes;
 using Nikki.Support.Undercover.Class;
+using Nikki.Reflection.Enum;
 using System.IO;
+using System.ComponentModel;
 
 namespace Nikki.Support.Undercover.Parts.BoundParts
 {
 	/// <summary>
 	/// <see cref="BoxShape"/> is a unit vertex for <see cref="Collision"/>.
 	/// </summary>
-	public class BoxShape : SubPart
+	public class BoxShape : CollisionShape
 	{
 		/// <summary>
 		/// X Half-extent value of this <see cref="BoxShape"/>.
@@ -35,10 +37,22 @@ namespace Nikki.Support.Undercover.Parts.BoundParts
 		public float HalfExtentsW { get; set; }
 
 		/// <summary>
-		/// An unknown float value in this <see cref="BoxShape"/>.
+		/// Convex radius of the shape (hkpConvexShape::m_radius): 0.05, the Havok default, for boxes and hulls; the sphere radius for spheres.
 		/// </summary>
 		[AccessModifiable()]
-		public float UnknownFloat { get; set; }
+		public float Radius { get; set; }
+
+		/// <summary>
+		/// Havok class of this shape.
+		/// </summary>
+		[Browsable(false)]
+		public override CollisionClass ClassID => CollisionClass.hkpBoxShape;
+
+		/// <summary>
+		/// Size of this shape in the data of its collision.
+		/// </summary>
+		[Browsable(false)]
+		public override int Size => 0x30;
 
 		/// <summary>
 		/// Creates a plain copy of the objects that contains same values.
@@ -52,10 +66,10 @@ namespace Nikki.Support.Undercover.Parts.BoundParts
 				HalfExtentsY = this.HalfExtentsY,
 				HalfExtentsZ = this.HalfExtentsZ,
 				HalfExtentsW = this.HalfExtentsW,
-				UnknownFloat = this.UnknownFloat
+				Radius = this.Radius
 			};
 
-			return result;
+			return this.CopyTemplate(result);
 		}
 
 		/// <summary>
@@ -65,7 +79,7 @@ namespace Nikki.Support.Undercover.Parts.BoundParts
 		public void Read(BinaryReader br)
 		{
 			br.BaseStream.Position += 0x10;
-			this.UnknownFloat = br.ReadSingle();
+			this.Radius = br.ReadSingle();
 			br.BaseStream.Position += 0x0C;
 			this.HalfExtentsX = br.ReadSingle();
 			this.HalfExtentsY = br.ReadSingle();
@@ -83,7 +97,7 @@ namespace Nikki.Support.Undercover.Parts.BoundParts
 			bw.Write(0);
 			bw.Write(0);
 			bw.Write(0);
-			bw.Write(this.UnknownFloat);
+			bw.Write(this.Radius);
 			bw.Write(0);
 			bw.Write(0);
 			bw.Write(0);
@@ -92,6 +106,27 @@ namespace Nikki.Support.Undercover.Parts.BoundParts
 			bw.Write(this.HalfExtentsZ);
 			bw.Write(this.HalfExtentsW);
 		}
+
+		/// <summary>
+		/// Writes the values of this shape over its bytes at <see cref="Offset"/>, keeping the bytes it does not edit.
+		/// </summary>
+		/// <param name="bw"><see cref="BinaryWriter"/> over the data of the collision.</param>
+		public void Patch(BinaryWriter bw)
+		{
+			bw.BaseStream.Position = this.Offset + 0x10;
+			bw.Write(this.Radius);
+			bw.BaseStream.Position = this.Offset + 0x20;
+			bw.Write(this.HalfExtentsX);
+			bw.Write(this.HalfExtentsY);
+			bw.Write(this.HalfExtentsZ);
+			bw.Write(this.HalfExtentsW);
+		}
+
+		/// <summary>
+		/// Writes the values of this shape over its bytes at <see cref="CollisionShape.Offset"/>.
+		/// </summary>
+		/// <param name="bw"><see cref="BinaryWriter"/> over the data of the collision.</param>
+		internal override void PatchValues(BinaryWriter bw) => this.Patch(bw);
 
 		/// <summary>
 		/// Returns BoxShape string value.

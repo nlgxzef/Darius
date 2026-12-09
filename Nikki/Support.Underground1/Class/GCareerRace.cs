@@ -539,12 +539,12 @@ namespace Nikki.Support.Underground1.Class
 		public int NumberOfOpponents { get; set; }
 
 		/// <summary>
-		/// Unknown float value at offset 0x12C.
+		/// Scale of the AI boost (catch-up) in this event; goes to RaceParameters BoostScale (AICarController::DecideBoostFactor).
 		/// </summary>
 		[AccessModifiable()]
 		[MemoryCastable()]
 		[Category("Secondary")]
-		public float Unknown0x12C { get; set; }
+		public float AIBoostScale { get; set; }
 
 		/// <summary>
 		/// Caller photo name.
@@ -563,44 +563,44 @@ namespace Nikki.Support.Underground1.Class
 		public int TrafficLevel { get; set; }
 
 		/// <summary>
-		/// Unknown integer value at offset 0x138.
+		/// Grid position of the player at the start (RaceStarter::SwapAICarOutOfPlayersPosition).
 		/// </summary>
 		[AccessModifiable()]
 		[MemoryCastable()]
 		[Category("Secondary")]
-		public int Unknown0x138 { get; set; }
+		public int PlayerStartPosition { get; set; }
 
 		/// <summary>
-		/// Unknown float value at offset 0x13C.
+		/// Multiplier of the AI drift scores on easy difficulty (DriftManager::UpdateLeaderBoard).
 		/// </summary>
 		[AccessModifiable()]
 		[MemoryCastable()]
 		[Category("Secondary")]
-		public float Unknown0x13C { get; set; }
+		public float DriftOpponentScoreMultiplierEasy { get; set; }
 
 		/// <summary>
-		/// Unknown float value at offset 0x140.
+		/// Multiplier of the AI drift scores on medium difficulty.
 		/// </summary>
 		[AccessModifiable()]
 		[MemoryCastable()]
 		[Category("Secondary")]
-		public float Unknown0x140 { get; set; }
+		public float DriftOpponentScoreMultiplierMedium { get; set; }
 
 		/// <summary>
-		/// Unknown float value at offset 0x144.
+		/// Multiplier of the AI drift scores on hard difficulty.
 		/// </summary>
 		[AccessModifiable()]
 		[MemoryCastable()]
 		[Category("Secondary")]
-		public float Unknown0x144 { get; set; }
+		public float DriftOpponentScoreMultiplierHard { get; set; }
 
 		/// <summary>
-		/// Unknown integer value at offset 0x148.
+		/// AI difficulty modifier: index into the AI max-throttle table (AddRacingCar); 2 = default.
 		/// </summary>
 		[AccessModifiable()]
 		[MemoryCastable()]
 		[Category("Secondary")]
-		public int Unknown0x148 { get; set; }
+		public int AIDifficultyModifier { get; set; }
 
 		#endregion
 
@@ -708,14 +708,14 @@ namespace Nikki.Support.Underground1.Class
 			this.OPPONENT2.Write(bw);
 			this.OPPONENT3.Write(bw);
 			bw.Write(this.NumberOfOpponents);
-			bw.Write(this.Unknown0x12C);
+			bw.Write(this.AIBoostScale);
 			bw.Write(this.CallerPhoto.BinHash());
 			bw.Write(this.TrafficLevel);
-			bw.Write(this.Unknown0x138);
-			bw.Write(this.Unknown0x13C);
-			bw.Write(this.Unknown0x140);
-			bw.Write(this.Unknown0x144);
-			bw.Write(this.Unknown0x148);			
+			bw.Write(this.PlayerStartPosition);
+			bw.Write(this.DriftOpponentScoreMultiplierEasy);
+			bw.Write(this.DriftOpponentScoreMultiplierMedium);
+			bw.Write(this.DriftOpponentScoreMultiplierHard);
+			bw.Write(this.AIDifficultyModifier);			
 		}
 
 		/// <summary>
@@ -771,14 +771,14 @@ namespace Nikki.Support.Underground1.Class
 			this.OPPONENT2.Read(br);
 			this.OPPONENT3.Read(br);
 			this.NumberOfOpponents = br.ReadInt32();
-			this.Unknown0x12C = br.ReadSingle();
+			this.AIBoostScale = br.ReadSingle();
 			this.CallerPhoto = br.ReadUInt32().BinString(LookupReturn.EMPTY);
 			this.TrafficLevel = br.ReadInt32();
-			this.Unknown0x138 = br.ReadInt32();
-			this.Unknown0x13C = br.ReadSingle();
-			this.Unknown0x140 = br.ReadSingle();
-			this.Unknown0x144 = br.ReadSingle();
-			this.Unknown0x148 = br.ReadInt32();
+			this.PlayerStartPosition = br.ReadInt32();
+			this.DriftOpponentScoreMultiplierEasy = br.ReadSingle();
+			this.DriftOpponentScoreMultiplierMedium = br.ReadSingle();
+			this.DriftOpponentScoreMultiplierHard = br.ReadSingle();
+			this.AIDifficultyModifier = br.ReadInt32();
 		}
 
 		/// <summary>
@@ -870,14 +870,14 @@ namespace Nikki.Support.Underground1.Class
 				this.OPPONENT3.Serialize(writer);
 				
 				writer.Write(this.NumberOfOpponents);
-				writer.Write(this.Unknown0x12C);
+				writer.Write(this.AIBoostScale);
 				writer.WriteNullTermUTF8(this.CallerPhoto);
 				writer.Write(this.TrafficLevel);
-				writer.Write(this.Unknown0x138);
-				writer.Write(this.Unknown0x13C);
-				writer.Write(this.Unknown0x140);
-				writer.Write(this.Unknown0x144);
-				writer.Write(this.Unknown0x148);
+				writer.Write(this.PlayerStartPosition);
+				writer.Write(this.DriftOpponentScoreMultiplierEasy);
+				writer.Write(this.DriftOpponentScoreMultiplierMedium);
+				writer.Write(this.DriftOpponentScoreMultiplierHard);
+				writer.Write(this.AIDifficultyModifier);
 
 				array = ms.ToArray();
 
@@ -956,14 +956,14 @@ namespace Nikki.Support.Underground1.Class
 			this.OPPONENT3.Deserialize(reader);
 
 			this.NumberOfOpponents = reader.ReadInt32();
-			this.Unknown0x12C = reader.ReadSingle();
+			this.AIBoostScale = reader.ReadSingle();
 			this.CallerPhoto = reader.ReadNullTermUTF8();
 			this.TrafficLevel = reader.ReadInt32();
-			this.Unknown0x138 = reader.ReadInt32();
-			this.Unknown0x13C = reader.ReadSingle();
-			this.Unknown0x140 = reader.ReadSingle();
-			this.Unknown0x144 = reader.ReadSingle();
-			this.Unknown0x148 = reader.ReadInt32();
+			this.PlayerStartPosition = reader.ReadInt32();
+			this.DriftOpponentScoreMultiplierEasy = reader.ReadSingle();
+			this.DriftOpponentScoreMultiplierMedium = reader.ReadSingle();
+			this.DriftOpponentScoreMultiplierHard = reader.ReadSingle();
+			this.AIDifficultyModifier = reader.ReadInt32();
 		}
 
 		#endregion

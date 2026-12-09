@@ -1,6 +1,7 @@
 ﻿using CoreExtensions.IO;
 using Nikki.Reflection.Abstract;
 using Nikki.Reflection.Attributes;
+using Nikki.Reflection.Enum;
 using Nikki.Utils;
 using System;
 using System.IO;
@@ -19,6 +20,13 @@ namespace Nikki.Support.Carbon.Parts.PresetParts
         /// </summary>
         [AccessModifiable()]
         public string VectorVinyl { get; set; } = String.Empty;
+
+        /// <summary>
+        /// True if the vinyl is mirrored. Only the Arcade build stores it (after the vinyl hash);
+        /// the PC build has no such field and ignores it.
+        /// </summary>
+        [AccessModifiable()]
+        public eBoolean Mirror { get; set; } = eBoolean.False;
 
         /// <summary>
         /// 
@@ -143,9 +151,17 @@ namespace Nikki.Support.Carbon.Parts.PresetParts
         /// Reads data using <see cref="BinaryReader"/> provided.
         /// </summary>
         /// <param name="br"><see cref="BinaryReader"/> to read data with.</param>
-        public void Read(BinaryReader br)
+        public void Read(BinaryReader br) => this.Read(br, CarbonBuild.PC);
+
+        /// <summary>
+        /// Reads data in the layout of a build using <see cref="BinaryReader"/> provided.
+        /// </summary>
+        /// <param name="br"><see cref="BinaryReader"/> to read data with.</param>
+        /// <param name="build">Build whose layout the data has.</param>
+        public void Read(BinaryReader br, CarbonBuild build)
         {
             this.VectorVinyl = br.ReadUInt32().BinString(LookupReturn.EMPTY);
+            if (build.HasVinylMirror) this.Mirror = br.ReadInt32() == 0 ? eBoolean.False : eBoolean.True;
             this.PositionY = br.ReadInt16();
             this.PositionX = br.ReadInt16();
             this.Rotation = br.ReadSByte();
@@ -174,9 +190,17 @@ namespace Nikki.Support.Carbon.Parts.PresetParts
         /// Writes data using <see cref="BinaryWriter"/> provided.
         /// </summary>
         /// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
-        public void Write(BinaryWriter bw)
+        public void Write(BinaryWriter bw) => this.Write(bw, CarbonBuild.PC);
+
+        /// <summary>
+        /// Writes data in the layout of a build using <see cref="BinaryWriter"/> provided.
+        /// </summary>
+        /// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
+        /// <param name="build">Build whose layout to write.</param>
+        public void Write(BinaryWriter bw, CarbonBuild build)
         {
             bw.Write(this.VectorVinyl.BinHash());
+            if (build.HasVinylMirror) bw.Write(this.Mirror == eBoolean.True ? 1 : 0);
             bw.Write(this.PositionY);
             bw.Write(this.PositionX);
             bw.Write(this.Rotation);

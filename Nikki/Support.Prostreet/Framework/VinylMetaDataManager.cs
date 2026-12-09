@@ -38,13 +38,13 @@ namespace Nikki.Support.Prostreet.Framework
         }
 
 
-        internal override void Assemble(BinaryWriter bw, string mark)
+        internal override void Assemble(BinaryWriter bw)
         {
             if (this.Count == 0) return;
 
             this.SortByKey();
 
-            bw.GeneratePadding(mark, this.Alignment);
+            bw.GeneratePadding(this.Alignment);
 
             bw.WriteEnum(BinBlockID.VinylMetaData);
             var size = this.Count*8;
@@ -53,7 +53,7 @@ namespace Nikki.Support.Prostreet.Framework
             //make SkinRegions array
             foreach (var metadata in this) { 
                 bw.Write(metadata.BinKey);
-                bw.Write(metadata.UnknownFloat);
+                bw.Write(metadata.AspectRatio);
             }
 
         }

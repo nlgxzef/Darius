@@ -166,7 +166,10 @@ namespace Nikki.Support.Prostreet.Class {
     /// </summary>
     public class CARP_EventTriggers : Nikki.Support.Undercover.Class.CARP_EventTriggers {
 
-        public uint Unknown2 {  get; set; }
+        /// <summary>
+        /// mFilter of the trigger record; ProStreet's record is {mNumStimuli, mFilter, mActionSeq, mActionFlags}.
+        /// </summary>
+        public uint Filter { get; set; }
 
         public CARP_EventTriggers() : base() { }
         public CARP_EventTriggers(uint uH) : base(uH) { }
@@ -174,9 +177,9 @@ namespace Nikki.Support.Prostreet.Class {
         public override uint Assemble(BinaryWriter bw) {
             var startPos = bw.BaseStream.Position;
             bw.Write(Triggers.Count);
+            bw.Write(Filter);
             bw.Write(_actionsTag);
-            bw.Write(Unknown1);
-            bw.Write(Unknown2);
+            bw.Write(ActionFlags);
             Triggers.Sort((t1, t2) => t1._trigger.CompareTo(t2._trigger));
             foreach (var h in Triggers) {
                 bw.Write(h._trigger);
@@ -191,9 +194,9 @@ namespace Nikki.Support.Prostreet.Class {
         public override void Disassemble(BinaryReader br, uint length) {
             var startPos = br.BaseStream.Position;
             var NumHashData = br.ReadUInt32();
+            Filter = br.ReadUInt32();
             _actionsTag = br.ReadUInt32();
-            Unknown1 = br.ReadUInt32();
-            Unknown2 = br.ReadUInt32();
+            ActionFlags = br.ReadUInt32();
             for (int i = 0; i<NumHashData; i++) {
                 var h = new EventTriggerData(br);
                 Triggers.Add(h);

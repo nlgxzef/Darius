@@ -396,6 +396,9 @@ namespace Nikki.Support.Prostreet.Class
         {
             var result = new Texture(CName, this.TPK);
             base.MemoryCast(this, result);
+            // A copy under the same name, as in a copied texture pack, keeps the key: names cut short in the file
+            // don't hash to it
+            if (CName == this._collection_name) result._binkey = this._binkey;
             CopyMemory(this, result);
             return result;
         }

@@ -38,7 +38,8 @@ namespace Nikki.Core
 					{
 
 						if (line.StartsWith("//") || line.StartsWith("#")) continue;
-						else line.BinHash();
+						line.BinHash();
+						if (!String.IsNullOrWhiteSpace(line)) Map.BinKeysByVlt.TryAdd(Hashing.VltHashUnsaved(line), line);
 					
 					}
 				

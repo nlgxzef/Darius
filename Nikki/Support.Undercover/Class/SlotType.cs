@@ -213,6 +213,134 @@ namespace Nikki.Support.Undercover.Class
         [Category("Secondary")]
         public string SlotOverrideGroup15 { get; set; }
 
+        /// <summary>
+        /// Group 16 slot override entry of this <see cref="SlotType"/> (LookupType[16]; the game reads all 32 entries).
+        /// </summary>
+        [AccessModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public string SlotOverrideGroup16 { get; set; }
+
+        /// <summary>
+        /// Group 17 slot override entry of this <see cref="SlotType"/> (LookupType[17]; the game reads all 32 entries).
+        /// </summary>
+        [AccessModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public string SlotOverrideGroup17 { get; set; }
+
+        /// <summary>
+        /// Group 18 slot override entry of this <see cref="SlotType"/> (LookupType[18]; the game reads all 32 entries).
+        /// </summary>
+        [AccessModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public string SlotOverrideGroup18 { get; set; }
+
+        /// <summary>
+        /// Group 19 slot override entry of this <see cref="SlotType"/> (LookupType[19]; the game reads all 32 entries).
+        /// </summary>
+        [AccessModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public string SlotOverrideGroup19 { get; set; }
+
+        /// <summary>
+        /// Group 20 slot override entry of this <see cref="SlotType"/> (LookupType[20]; the game reads all 32 entries).
+        /// </summary>
+        [AccessModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public string SlotOverrideGroup20 { get; set; }
+
+        /// <summary>
+        /// Group 21 slot override entry of this <see cref="SlotType"/> (LookupType[21]; the game reads all 32 entries).
+        /// </summary>
+        [AccessModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public string SlotOverrideGroup21 { get; set; }
+
+        /// <summary>
+        /// Group 22 slot override entry of this <see cref="SlotType"/> (LookupType[22]; the game reads all 32 entries).
+        /// </summary>
+        [AccessModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public string SlotOverrideGroup22 { get; set; }
+
+        /// <summary>
+        /// Group 23 slot override entry of this <see cref="SlotType"/> (LookupType[23]; the game reads all 32 entries).
+        /// </summary>
+        [AccessModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public string SlotOverrideGroup23 { get; set; }
+
+        /// <summary>
+        /// Group 24 slot override entry of this <see cref="SlotType"/> (LookupType[24]; the game reads all 32 entries).
+        /// </summary>
+        [AccessModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public string SlotOverrideGroup24 { get; set; }
+
+        /// <summary>
+        /// Group 25 slot override entry of this <see cref="SlotType"/> (LookupType[25]; the game reads all 32 entries).
+        /// </summary>
+        [AccessModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public string SlotOverrideGroup25 { get; set; }
+
+        /// <summary>
+        /// Group 26 slot override entry of this <see cref="SlotType"/> (LookupType[26]; the game reads all 32 entries).
+        /// </summary>
+        [AccessModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public string SlotOverrideGroup26 { get; set; }
+
+        /// <summary>
+        /// Group 27 slot override entry of this <see cref="SlotType"/> (LookupType[27]; the game reads all 32 entries).
+        /// </summary>
+        [AccessModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public string SlotOverrideGroup27 { get; set; }
+
+        /// <summary>
+        /// Group 28 slot override entry of this <see cref="SlotType"/> (LookupType[28]; the game reads all 32 entries).
+        /// </summary>
+        [AccessModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public string SlotOverrideGroup28 { get; set; }
+
+        /// <summary>
+        /// Group 29 slot override entry of this <see cref="SlotType"/> (LookupType[29]; the game reads all 32 entries).
+        /// </summary>
+        [AccessModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public string SlotOverrideGroup29 { get; set; }
+
+        /// <summary>
+        /// Group 30 slot override entry of this <see cref="SlotType"/> (LookupType[30]; the game reads all 32 entries).
+        /// </summary>
+        [AccessModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public string SlotOverrideGroup30 { get; set; }
+
+        /// <summary>
+        /// Group 31 slot override entry of this <see cref="SlotType"/> (LookupType[31]; the game reads all 32 entries).
+        /// </summary>
+        [AccessModifiable()]
+        [MemoryCastable()]
+        [Category("Secondary")]
+        public string SlotOverrideGroup31 { get; set; }
+
         #endregion
 
         #region Main
@@ -273,7 +401,22 @@ namespace Nikki.Support.Undercover.Class
             bw.Write(this.SlotOverrideGroup13.BinHash());
             bw.Write(this.SlotOverrideGroup14.BinHash());
             bw.Write(this.SlotOverrideGroup15.BinHash());
-            bw.WriteBytes(0, 0x40);
+            bw.Write(this.SlotOverrideGroup16.BinHash());
+            bw.Write(this.SlotOverrideGroup17.BinHash());
+            bw.Write(this.SlotOverrideGroup18.BinHash());
+            bw.Write(this.SlotOverrideGroup19.BinHash());
+            bw.Write(this.SlotOverrideGroup20.BinHash());
+            bw.Write(this.SlotOverrideGroup21.BinHash());
+            bw.Write(this.SlotOverrideGroup22.BinHash());
+            bw.Write(this.SlotOverrideGroup23.BinHash());
+            bw.Write(this.SlotOverrideGroup24.BinHash());
+            bw.Write(this.SlotOverrideGroup25.BinHash());
+            bw.Write(this.SlotOverrideGroup26.BinHash());
+            bw.Write(this.SlotOverrideGroup27.BinHash());
+            bw.Write(this.SlotOverrideGroup28.BinHash());
+            bw.Write(this.SlotOverrideGroup29.BinHash());
+            bw.Write(this.SlotOverrideGroup30.BinHash());
+            bw.Write(this.SlotOverrideGroup31.BinHash());
         }
 
         /// <summary>
@@ -305,7 +448,22 @@ namespace Nikki.Support.Undercover.Class
             this.SlotOverrideGroup13 = br.ReadUInt32().BinString(LookupReturn.EMPTY);
             this.SlotOverrideGroup14 = br.ReadUInt32().BinString(LookupReturn.EMPTY);
             this.SlotOverrideGroup15 = br.ReadUInt32().BinString(LookupReturn.EMPTY);
-            br.BaseStream.Position += 0x40;
+            this.SlotOverrideGroup16 = br.ReadUInt32().BinString(LookupReturn.EMPTY);
+            this.SlotOverrideGroup17 = br.ReadUInt32().BinString(LookupReturn.EMPTY);
+            this.SlotOverrideGroup18 = br.ReadUInt32().BinString(LookupReturn.EMPTY);
+            this.SlotOverrideGroup19 = br.ReadUInt32().BinString(LookupReturn.EMPTY);
+            this.SlotOverrideGroup20 = br.ReadUInt32().BinString(LookupReturn.EMPTY);
+            this.SlotOverrideGroup21 = br.ReadUInt32().BinString(LookupReturn.EMPTY);
+            this.SlotOverrideGroup22 = br.ReadUInt32().BinString(LookupReturn.EMPTY);
+            this.SlotOverrideGroup23 = br.ReadUInt32().BinString(LookupReturn.EMPTY);
+            this.SlotOverrideGroup24 = br.ReadUInt32().BinString(LookupReturn.EMPTY);
+            this.SlotOverrideGroup25 = br.ReadUInt32().BinString(LookupReturn.EMPTY);
+            this.SlotOverrideGroup26 = br.ReadUInt32().BinString(LookupReturn.EMPTY);
+            this.SlotOverrideGroup27 = br.ReadUInt32().BinString(LookupReturn.EMPTY);
+            this.SlotOverrideGroup28 = br.ReadUInt32().BinString(LookupReturn.EMPTY);
+            this.SlotOverrideGroup29 = br.ReadUInt32().BinString(LookupReturn.EMPTY);
+            this.SlotOverrideGroup30 = br.ReadUInt32().BinString(LookupReturn.EMPTY);
+            this.SlotOverrideGroup31 = br.ReadUInt32().BinString(LookupReturn.EMPTY);
         }
 
         /// <summary>
@@ -365,6 +523,24 @@ namespace Nikki.Support.Undercover.Class
                 writer.WriteNullTermUTF8(this.SlotOverrideGroup15);
                 writer.WriteEnum(this.PrimaryAnimation);
 
+                // Entries added in 2.12; older files end before them
+                writer.WriteNullTermUTF8(this.SlotOverrideGroup16);
+                writer.WriteNullTermUTF8(this.SlotOverrideGroup17);
+                writer.WriteNullTermUTF8(this.SlotOverrideGroup18);
+                writer.WriteNullTermUTF8(this.SlotOverrideGroup19);
+                writer.WriteNullTermUTF8(this.SlotOverrideGroup20);
+                writer.WriteNullTermUTF8(this.SlotOverrideGroup21);
+                writer.WriteNullTermUTF8(this.SlotOverrideGroup22);
+                writer.WriteNullTermUTF8(this.SlotOverrideGroup23);
+                writer.WriteNullTermUTF8(this.SlotOverrideGroup24);
+                writer.WriteNullTermUTF8(this.SlotOverrideGroup25);
+                writer.WriteNullTermUTF8(this.SlotOverrideGroup26);
+                writer.WriteNullTermUTF8(this.SlotOverrideGroup27);
+                writer.WriteNullTermUTF8(this.SlotOverrideGroup28);
+                writer.WriteNullTermUTF8(this.SlotOverrideGroup29);
+                writer.WriteNullTermUTF8(this.SlotOverrideGroup30);
+                writer.WriteNullTermUTF8(this.SlotOverrideGroup31);
+
                 array = ms.ToArray();
 
             }
@@ -409,6 +585,27 @@ namespace Nikki.Support.Undercover.Class
             this.SlotOverrideGroup14 = reader.ReadNullTermUTF8();
             this.SlotOverrideGroup15 = reader.ReadNullTermUTF8();
             this.PrimaryAnimation = reader.ReadEnum<CarAnimLocation>();
+
+            // Entries added in 2.12, only in files saved by 2.12 and later
+            if (ms.Position < ms.Length)
+            {
+                this.SlotOverrideGroup16 = reader.ReadNullTermUTF8();
+                this.SlotOverrideGroup17 = reader.ReadNullTermUTF8();
+                this.SlotOverrideGroup18 = reader.ReadNullTermUTF8();
+                this.SlotOverrideGroup19 = reader.ReadNullTermUTF8();
+                this.SlotOverrideGroup20 = reader.ReadNullTermUTF8();
+                this.SlotOverrideGroup21 = reader.ReadNullTermUTF8();
+                this.SlotOverrideGroup22 = reader.ReadNullTermUTF8();
+                this.SlotOverrideGroup23 = reader.ReadNullTermUTF8();
+                this.SlotOverrideGroup24 = reader.ReadNullTermUTF8();
+                this.SlotOverrideGroup25 = reader.ReadNullTermUTF8();
+                this.SlotOverrideGroup26 = reader.ReadNullTermUTF8();
+                this.SlotOverrideGroup27 = reader.ReadNullTermUTF8();
+                this.SlotOverrideGroup28 = reader.ReadNullTermUTF8();
+                this.SlotOverrideGroup29 = reader.ReadNullTermUTF8();
+                this.SlotOverrideGroup30 = reader.ReadNullTermUTF8();
+                this.SlotOverrideGroup31 = reader.ReadNullTermUTF8();
+            }
         }
 
         #endregion

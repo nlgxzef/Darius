@@ -96,7 +96,7 @@ namespace Nikki.Support.Undercover.Class {
 
         #region Methods
 
-        public void Assemble(BinaryWriter bw) {
+        public virtual void Assemble(BinaryWriter bw) {
             //SAVE -> COLLECT STRINGS, UNHASHES AND FLATTEN TO CARP STRUCTURE + SORT BY ID
             //REMAKE fTags
             //ETC
@@ -108,69 +108,7 @@ namespace Nikki.Support.Undercover.Class {
              * Other blocks seem to be aligned %16
              */
 
-            var SingleStrings = new List<string>();
-            var EntryNameStrings = new List<string>();
-            var UnhasherStrings = new CARP_UnhasherStrings();
-
-            var EntryPoints = new List<CARP_EntryPoint>();
-
-            var Actions = new List<CARP_Actions>();
-            var EventSequences = new List<CARP_EventSequences>();
-            var EventTriggers = new List<CARP_EventTriggers>();
-            var EventsLists = new List<CARP_EventsList>();
-
-            //CARP_EntryPoint,
-            //CARP_UnhasherStrings, CARP_SingleString, CARP_EntryName,
-            //CARP_Actions, CARP_EventSequences, CARP_EventTriggers, CARP_EventsList
-            foreach (var entry in this.EntryPoints) {
-                entry.CollectDataRecursive(UnhasherStrings, SingleStrings, EntryNameStrings, Actions, EventSequences, EventTriggers, EventsLists);
-                EntryPoints.AddCountSorted(entry);
-                //for linking : use list size as index
-            }
-
-            
-            foreach (var act in this.UnlinkedActions) {
-                act.CollectDataRecursive(UnhasherStrings, SingleStrings, EntryNameStrings, Actions, EventSequences, EventTriggers, EventsLists);
-                Actions.AddCountSorted(act);
-            }
-            foreach (var evt in this.UnlinkedEventsLists) {
-                evt.CollectDataRecursive(UnhasherStrings, SingleStrings, EntryNameStrings, Actions, EventSequences, EventTriggers, EventsLists);
-                EventsLists.AddCountSorted(evt);
-            }
-
-
-            foreach (var entry in this.EntryPoints) {
-                //fix index
-                entry.CollectDataRecursive(UnhasherStrings, SingleStrings, EntryNameStrings, Actions, EventSequences, EventTriggers, EventsLists);
-            }
-            foreach (var actions in UnlinkedActions) {
-                //fix index
-                actions.CollectDataRecursive(UnhasherStrings, SingleStrings, EntryNameStrings, Actions, EventSequences, EventTriggers, EventsLists);
-            }
-            foreach (var el in UnlinkedEventsLists) {
-                //fix index
-                el.CollectDataRecursive(UnhasherStrings, SingleStrings, EntryNameStrings, Actions, EventSequences, EventTriggers, EventsLists);
-            }
-
-
-            CARP.Children = new List<UDataHeader>();
-            //already sorted if done this way
-            //TODO actions, entrypoints, eventsequences,triggers and lists are sorted by hash (strings and entry names not, but strings start from 1)
-            CARP.Children.Add(new UDataHeader(UnhasherStrings, (uint)(UDataHeader.stringToInt("Strs")))); //Strs
-            foreach (var s in SingleStrings) {
-                var cS = new CARP_SingleString {Name = s};
-                CARP.Children.Add(new UDataHeader(cS, (uint)(UDataHeader.stringToInt("cS") | SingleStrings.IndexOf(s)+1)));
-            }
-            foreach (var eA in Actions) CARP.Children.Add(new UDataHeader(eA, (uint)(UDataHeader.stringToInt("eA") | Actions.IndexOf(eA))));
-            foreach (var eE in EntryPoints) CARP.Children.Add(new UDataHeader(eE, (uint)(UDataHeader.stringToInt("eE") | EntryPoints.IndexOf(eE))));
-            foreach (var eS in EventSequences) CARP.Children.Add(new UDataHeader(eS, (uint)(UDataHeader.stringToInt("eS") | EventSequences.IndexOf(eS))));
-            foreach (var eT in EventTriggers) CARP.Children.Add(new UDataHeader(eT, (uint)(UDataHeader.stringToInt("eT") | EventTriggers.IndexOf(eT))));
-            foreach (var el in EventsLists) CARP.Children.Add(new UDataHeader(el, (uint)(UDataHeader.stringToInt("el") | EventsLists.IndexOf(el))));
-            foreach (var s in EntryNameStrings) {
-                var iN = new CARP_EntryName {Name = s};
-                CARP.Children.Add(new UDataHeader(iN, (uint)(UDataHeader.stringToInt("iN") | EntryNameStrings.IndexOf(s))));
-            }
-
+            this.FlattenCARP();
 
             bw.WriteEnum(BinBlockID.NISScript);
             bw.Write(-1); // size for later
@@ -202,7 +140,89 @@ namespace Nikki.Support.Undercover.Class {
             bw.BaseStream.Position = _end;
         }
 
-        public void Disassemble(BinaryReader eabr) {
+        /// <summary>
+        /// Event triggers no entry point leads to, which are written as well; none here.
+        /// </summary>
+        protected virtual IEnumerable<CARP_EventTriggers> LostEventTriggers => Array.Empty<CARP_EventTriggers>();
+
+        /// <summary>
+        /// Collects the strings, actions, sequences, triggers and events of the entry points into <see cref="CARP"/>, sorted
+        /// and indexed, ready to be written.
+        /// </summary>
+        protected void FlattenCARP() {
+            var SingleStrings = new List<string>();
+            var EntryNameStrings = new List<string>();
+            var UnhasherStrings = new CARP_UnhasherStrings();
+
+            var EntryPoints = new List<CARP_EntryPoint>();
+
+            var Actions = new List<CARP_Actions>();
+            var EventSequences = new List<CARP_EventSequences>();
+            var EventTriggers = new List<CARP_EventTriggers>();
+            var EventsLists = new List<CARP_EventsList>();
+
+            //CARP_EntryPoint,
+            //CARP_UnhasherStrings, CARP_SingleString, CARP_EntryName,
+            //CARP_Actions, CARP_EventSequences, CARP_EventTriggers, CARP_EventsList
+            foreach (var entry in this.EntryPoints) {
+                entry.CollectDataRecursive(UnhasherStrings, SingleStrings, EntryNameStrings, Actions, EventSequences, EventTriggers, EventsLists);
+                EntryPoints.AddCountSorted(entry);
+                //for linking : use list size as index
+            }
+
+            
+            foreach (var act in this.UnlinkedActions) {
+                act.CollectDataRecursive(UnhasherStrings, SingleStrings, EntryNameStrings, Actions, EventSequences, EventTriggers, EventsLists);
+                Actions.AddCountSorted(act);
+            }
+            foreach (var evt in this.UnlinkedEventsLists) {
+                evt.CollectDataRecursive(UnhasherStrings, SingleStrings, EntryNameStrings, Actions, EventSequences, EventTriggers, EventsLists);
+                EventsLists.AddCountSorted(evt);
+            }
+            foreach (var trg in this.LostEventTriggers) {
+                trg.CollectDataRecursive(UnhasherStrings, SingleStrings, EntryNameStrings, Actions, EventSequences, EventTriggers, EventsLists);
+                if (!EventTriggers.Contains(trg)) EventTriggers.AddCountSorted(trg);
+            }
+
+
+            foreach (var entry in this.EntryPoints) {
+                //fix index
+                entry.CollectDataRecursive(UnhasherStrings, SingleStrings, EntryNameStrings, Actions, EventSequences, EventTriggers, EventsLists);
+            }
+            foreach (var actions in UnlinkedActions) {
+                //fix index
+                actions.CollectDataRecursive(UnhasherStrings, SingleStrings, EntryNameStrings, Actions, EventSequences, EventTriggers, EventsLists);
+            }
+            foreach (var el in UnlinkedEventsLists) {
+                //fix index
+                el.CollectDataRecursive(UnhasherStrings, SingleStrings, EntryNameStrings, Actions, EventSequences, EventTriggers, EventsLists);
+            }
+            foreach (var trg in this.LostEventTriggers) {
+                //fix index
+                trg.CollectDataRecursive(UnhasherStrings, SingleStrings, EntryNameStrings, Actions, EventSequences, EventTriggers, EventsLists);
+            }
+
+
+            CARP.Children = new List<UDataHeader>();
+            //already sorted if done this way
+            //TODO actions, entrypoints, eventsequences,triggers and lists are sorted by hash (strings and entry names not, but strings start from 1)
+            CARP.Children.Add(new UDataHeader(UnhasherStrings, (uint)(UDataHeader.stringToInt("Strs")))); //Strs
+            foreach (var s in SingleStrings) {
+                var cS = new CARP_SingleString {Name = s};
+                CARP.Children.Add(new UDataHeader(cS, (uint)(UDataHeader.stringToInt("cS") | SingleStrings.IndexOf(s)+1)));
+            }
+            foreach (var eA in Actions) CARP.Children.Add(new UDataHeader(eA, (uint)(UDataHeader.stringToInt("eA") | Actions.IndexOf(eA))));
+            foreach (var eE in EntryPoints) CARP.Children.Add(new UDataHeader(eE, (uint)(UDataHeader.stringToInt("eE") | EntryPoints.IndexOf(eE))));
+            foreach (var eS in EventSequences) CARP.Children.Add(new UDataHeader(eS, (uint)(UDataHeader.stringToInt("eS") | EventSequences.IndexOf(eS))));
+            foreach (var eT in EventTriggers) CARP.Children.Add(new UDataHeader(eT, (uint)(UDataHeader.stringToInt("eT") | EventTriggers.IndexOf(eT))));
+            foreach (var el in EventsLists) CARP.Children.Add(new UDataHeader(el, (uint)(UDataHeader.stringToInt("el") | EventsLists.IndexOf(el))));
+            foreach (var s in EntryNameStrings) {
+                var iN = new CARP_EntryName {Name = s};
+                CARP.Children.Add(new UDataHeader(iN, (uint)(UDataHeader.stringToInt("iN") | EntryNameStrings.IndexOf(s))));
+            }
+        }
+
+        public virtual void Disassemble(BinaryReader eabr) {
 
             var br = (EndiannessAwareBinaryReader)eabr;
 
@@ -327,9 +347,56 @@ namespace Nikki.Support.Undercover.Class {
         /// <param name="CName">CollectionName of the new created object.</param>
         /// <returns>Memory casted copy of the object.</returns>
         public override Collectable MemoryCast(string CName) {
-            var result = new EventSequence(CName, this.Manager);
-            base.MemoryCast(this, result);
+            // An exact copy: written and read back the way saving and reloading does, as this game's own type
+            byte[] data;
+            using (var ms = new MemoryStream())
+            using (var bw = new BinaryWriter(ms)) {
+                this.Assemble(bw);
+                data = ms.ToArray();
+            }
+
+            EventSequence result;
+            using (var ms = new MemoryStream(data))
+            using (var br = new EndiannessAwareBinaryReader(ms)) {
+                result = (EventSequence)Activator.CreateInstance(this.GetType(), br, this.Manager);
+            }
+
+            result.RenameEntryPoints(CName);
             return result;
+        }
+
+        /// <summary>
+        /// Renames the entry points, since the file keeps no collection name: a file names an event sequence after its
+        /// entry points, listed by hash and joined with ", ".
+        /// </summary>
+        /// <param name="cname">New name; one name per entry point, separated by ", ".</param>
+        private void RenameEntryPoints(string cname) {
+            var names = new List<string>();
+            foreach (var entry in this.EntryPoints) if (!names.Contains(entry.Name)) names.AddVltHashSorted(entry.Name);
+
+            if (names.Count == 0) {
+                throw new ArgumentException($"{this.CollectionName} has no entry points to carry the name {cname}");
+            }
+
+            var parts = names.Count == 1 ? new[] { cname } : cname.Split(", ");
+
+            if (parts.Length != names.Count) {
+                throw new ArgumentException($"{this.CollectionName} has {names.Count} entry points: give {names.Count} new names separated by \", \"");
+            }
+
+            var sorted = new List<string>();
+            foreach (var part in parts) {
+                if (String.IsNullOrWhiteSpace(part) || sorted.Contains(part)) throw new ArgumentException($"Entry point names in {cname} must be distinct and not empty");
+                sorted.AddVltHashSorted(part);
+            }
+
+            if (String.Join(", ", sorted) != cname) {
+                throw new ArgumentException($"Files list entry points by hash: name the copy {String.Join(", ", sorted)}");
+            }
+
+            // the n-th name by hash replaces the n-th one by hash
+            foreach (var entry in this.EntryPoints) entry.Name = parts[names.IndexOf(entry.Name)];
+            this._collection_name = cname;
         }
 
         public override string ToString()
@@ -347,11 +414,11 @@ namespace Nikki.Support.Undercover.Class {
         /// Serializes instance into a byte array and stores it in the file provided.
         /// </summary>
         /// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
-        public void Serialize(BinaryWriter bw) {
+        public virtual void Serialize(BinaryWriter bw) {
             byte[] array;
             using (var ms = new MemoryStream(0x300))
             using (var writer = new BinaryWriter(ms)) {
-                this.Assemble(bw);
+                this.Assemble(writer);
                 array = ms.ToArray();
             }
 
@@ -367,7 +434,7 @@ namespace Nikki.Support.Undercover.Class {
         /// Deserializes byte array into an instance by loading data from the file provided.
         /// </summary>
         /// <param name="br"><see cref="BinaryReader"/> to read data with.</param>
-        public void Deserialize(BinaryReader br) {
+        public virtual void Deserialize(BinaryReader br) {
             int size = br.ReadInt32();
             var array = br.ReadBytes(size);
 
@@ -866,8 +933,8 @@ namespace Nikki.Support.Undercover.Class {
         }
 
         public EventSequenceLink(BinaryReader br) {
-            //_Hash =
-                                br.ReadUInt32();
+            _readHash = br.ReadUInt32();
+            _hasReadHash = true;
         }
 
         public void Disassemble(BinaryReader br) {
@@ -875,8 +942,21 @@ namespace Nikki.Support.Undercover.Class {
             //Element = (CARP_EventSequences)carp.GetEntry(_RefElement);
         }
         public string NameHash { get => _Hash.VltString(LookupReturn.EMPTY); } //set => _Hash = value.VltHashRaw();
+        /// <summary>
+        /// Hash the link was read with, kept while the link leads to the sequence it led to when read: NFS World's files
+        /// at times name a sequence by another hash than its own.
+        /// </summary>
         [Browsable(false)]
-        public uint _Hash { get => Element._nameHash; }
+        public uint _Hash {
+            get {
+                if (_hasReadHash && _readElement == null && Element != null) _readElement = Element;
+                return _hasReadHash && ReferenceEquals(Element, _readElement) ? _readHash : Element._nameHash;
+            }
+        }
+
+        private readonly uint _readHash;
+        private readonly bool _hasReadHash;
+        private CARP_EventSequences _readElement;
 
         public uint _RefElement;
         public CARP_EventSequences Element { get; set; }
@@ -899,8 +979,8 @@ namespace Nikki.Support.Undercover.Class {
         }
 
         public EventTriggerLink(BinaryReader br) {
-            //_Hash = 
-                br.ReadUInt32();
+            _readHash = br.ReadUInt32();
+            _hasReadHash = true;
         }
         public void Disassemble(BinaryReader br) {
             _RefElement = br.ReadUInt32();
@@ -908,8 +988,21 @@ namespace Nikki.Support.Undercover.Class {
         }
         public string NameHash { get => Hash.VltString(LookupReturn.EMPTY); } //set => _Hash = value.VltHashRaw();
         //[Browsable(false)]
+        /// <summary>
+        /// Hash the link was read with, kept while the link leads to the trigger it led to when read: NFS World's files
+        /// at times name a trigger by another hash than its own.
+        /// </summary>
         [TypeConverter(typeof(HexConverter))]
-        public uint Hash { get => Element._uniqueHash; }
+        public uint Hash {
+            get {
+                if (_hasReadHash && _readElement == null && Element != null) _readElement = Element;
+                return _hasReadHash && ReferenceEquals(Element, _readElement) ? _readHash : Element._uniqueHash;
+            }
+        }
+
+        private readonly uint _readHash;
+        private readonly bool _hasReadHash;
+        private CARP_EventTriggers _readElement;
 
         public uint _RefElement;
         public CARP_EventTriggers Element { get; set; }
@@ -1379,7 +1472,10 @@ namespace Nikki.Support.Undercover.Class {
 
         public uint _uniqueHash;
 
-        public uint Unknown1 { get; set; }
+        /// <summary>
+        /// mActionFlags of the trigger record (0 in every retail record).
+        /// </summary>
+        public uint ActionFlags { get; set; }
 
         public CARP_EventTriggers() {
             Triggers = new List<EventTriggerData>();
@@ -1401,7 +1497,7 @@ namespace Nikki.Support.Undercover.Class {
             var startPos = bw.BaseStream.Position;
             bw.Write(Triggers.Count);
             bw.Write(_actionsTag);
-            bw.Write(Unknown1);
+            bw.Write(ActionFlags);
             Triggers.Sort((t1, t2) => t1._trigger.CompareTo(t2._trigger));
             foreach (var h in Triggers) {
                 bw.Write(h._trigger);
@@ -1417,7 +1513,7 @@ namespace Nikki.Support.Undercover.Class {
             var startPos = br.BaseStream.Position;
             var NumHashData = br.ReadUInt32();
             _actionsTag = br.ReadUInt32();
-            Unknown1 = br.ReadUInt32();
+            ActionFlags = br.ReadUInt32();
             for (int i = 0; i<NumHashData; i++) {
                 var h = new EventTriggerData(br);
                 Triggers.Add(h);
@@ -2061,7 +2157,13 @@ namespace Nikki.Support.Undercover.Class {
             //keep using this and figure out data types at runtime using a helper class
 
             public string EventType { get => _eventType.ToString(); set {
-                    _eventType = (EventType)value.VltHashRaw();
+                    // As shown: its name, or its number when it has none; hexadecimal and other names are hashes
+                    EventType type;
+                    if (Enum.TryParse(value, out EventType parsed)) type = parsed;
+                    else if (value.TryHexStringToUInt32(out var key)) type = (EventType)key;
+                    else type = (EventType)value.VltHashRaw();
+                    if (type == _eventType) return; // same type: keep the data
+                    _eventType = type;
                     RawData.Clear();
                     for (int i=0; i<EventTypeEditorData.ElementTypeEditorHelper[_eventType].ValueTypes.Count; i++) 
                         RawData.Add(new AnyData(0, EventTypeEditorData.ElementTypeEditorHelper[_eventType].ValueTypes[i]));
@@ -2230,7 +2332,10 @@ namespace Nikki.Support.Undercover.Class {
                 switch (valueType.detected) {
                     case CARP_EventsList.eValueType.HASH:
                     case CARP_EventsList.eValueType.UNKNOWN:
-                        AsUInt = value.VltHashRaw();
+                        // As shown: empty for 0, hexadecimal for a hash without a name
+                        if (String.IsNullOrEmpty(value)) AsUInt = 0;
+                        else if (value.TryHexStringToUInt32(out var hash)) AsUInt = hash;
+                        else AsUInt = value.VltHashRaw();
                         break;
                     case CARP_EventsList.eValueType.INTEGER:
                         if (value.TryHexStringToUInt32(out AsUInt)) break;
@@ -2240,7 +2345,7 @@ namespace Nikki.Support.Undercover.Class {
                         AsUInt = (uint)BitConverter.SingleToInt32Bits(float.Parse(value));
                         break;
                     case CARP_EventsList.eValueType.STRING:
-                        AsString = value;
+                        AsString = String.IsNullOrEmpty(value) && AsString is null ? null : value; // empty is shown for none
                         break;
                 }
             }

@@ -170,7 +170,22 @@ namespace Nikki.Support.Carbon.Parts.CarParts
 			};
 
 			attribute.Key = key;
+			this.ApplyBuild(attribute);
 			this.Attributes.Add(attribute);
+		}
+
+		/// <summary>
+		/// Gives a car part ID attribute the build of the database this part is in, which names its ID.
+		/// </summary>
+		/// <param name="attribute">Attribute added to this part.</param>
+		private void ApplyBuild(CPAttribute attribute)
+		{
+			if (attribute is PartIDAttribute partid)
+			{
+
+				partid.Build = CarbonBuild.Of((this.Model as Class.DBModelPart)?.Manager?.Database);
+
+			}
 		}
 
 		/// <summary>
@@ -227,6 +242,7 @@ namespace Nikki.Support.Carbon.Parts.CarParts
 			var result = (CPAttribute)attribute.PlainCopy();
 			result = result.ConvertTo(type);
 			result.Key = newkey;
+			this.ApplyBuild(result);
 			this.Attributes.Add(result);
 		}
 

@@ -232,40 +232,76 @@ namespace Nikki.Support.Underground1.Class
 		public float TrackMapFinishlineAngle { get; set; }
 
 		/// <summary>
-		/// 
+		/// Route AI racers are forced to start on, forward direction, slot 1 (OverrideStartingRouteForAI[0][0]); -1 = none.
 		/// </summary>
 		[AccessModifiable()]
 		[StaticModifiable()]
 		[MemoryCastable()]
 		[Category("Secondary")]
-		public int Unknown0xA8 { get; set; }
+		public short AIStartingRouteForward1 { get; set; } = -1;
 
 		/// <summary>
-		/// 
+		/// Route AI racers are forced to start on, forward direction, slot 2 (OverrideStartingRouteForAI[0][1]); -1 = none.
 		/// </summary>
 		[AccessModifiable()]
 		[StaticModifiable()]
 		[MemoryCastable()]
 		[Category("Secondary")]
-		public int Unknown0xAC { get; set; }
+		public short AIStartingRouteForward2 { get; set; } = -1;
 
 		/// <summary>
-		/// 
+		/// Route AI racers are forced to start on, forward direction, slot 3 (OverrideStartingRouteForAI[0][2]); -1 = none.
 		/// </summary>
 		[AccessModifiable()]
 		[StaticModifiable()]
 		[MemoryCastable()]
 		[Category("Secondary")]
-		public int Unknown0xB0 { get; set; }
+		public short AIStartingRouteForward3 { get; set; } = -1;
 
 		/// <summary>
-		/// 
+		/// Route AI racers are forced to start on, forward direction, slot 4 (OverrideStartingRouteForAI[0][3]); -1 = none.
 		/// </summary>
 		[AccessModifiable()]
 		[StaticModifiable()]
 		[MemoryCastable()]
 		[Category("Secondary")]
-		public int Unknown0xB4 { get; set; }
+		public short AIStartingRouteForward4 { get; set; } = -1;
+
+		/// <summary>
+		/// Route AI racers are forced to start on, reverse direction, slot 1 (OverrideStartingRouteForAI[1][0]); -1 = none.
+		/// </summary>
+		[AccessModifiable()]
+		[StaticModifiable()]
+		[MemoryCastable()]
+		[Category("Secondary")]
+		public short AIStartingRouteReverse1 { get; set; } = -1;
+
+		/// <summary>
+		/// Route AI racers are forced to start on, reverse direction, slot 2 (OverrideStartingRouteForAI[1][1]); -1 = none.
+		/// </summary>
+		[AccessModifiable()]
+		[StaticModifiable()]
+		[MemoryCastable()]
+		[Category("Secondary")]
+		public short AIStartingRouteReverse2 { get; set; } = -1;
+
+		/// <summary>
+		/// Route AI racers are forced to start on, reverse direction, slot 3 (OverrideStartingRouteForAI[1][2]); -1 = none.
+		/// </summary>
+		[AccessModifiable()]
+		[StaticModifiable()]
+		[MemoryCastable()]
+		[Category("Secondary")]
+		public short AIStartingRouteReverse3 { get; set; } = -1;
+
+		/// <summary>
+		/// Route AI racers are forced to start on, reverse direction, slot 4 (OverrideStartingRouteForAI[1][3]); -1 = none.
+		/// </summary>
+		[AccessModifiable()]
+		[StaticModifiable()]
+		[MemoryCastable()]
+		[Category("Secondary")]
+		public short AIStartingRouteReverse4 { get; set; } = -1;
 
 		/// <summary>
 		/// 
@@ -470,10 +506,14 @@ namespace Nikki.Support.Underground1.Class
 			// Write difficulties and padding
 			bw.Write((int)this.DifficultyForward);
 			bw.Write((int)this.DifficultyReverse);
-			bw.Write(this.Unknown0xA8);
-			bw.Write(this.Unknown0xAC);
-			bw.Write(this.Unknown0xB0);
-			bw.Write(this.Unknown0xB4);
+			bw.Write(this.AIStartingRouteForward1);
+			bw.Write(this.AIStartingRouteForward2);
+			bw.Write(this.AIStartingRouteForward3);
+			bw.Write(this.AIStartingRouteForward4);
+			bw.Write(this.AIStartingRouteReverse1);
+			bw.Write(this.AIStartingRouteReverse2);
+			bw.Write(this.AIStartingRouteReverse3);
+			bw.Write(this.AIStartingRouteReverse4);
 			bw.Write(this.NumSecBeforeShorcutsAllowed);
 			bw.Write(this.DriftSecondsMin);
 			bw.Write(this.DriftSecondsMax);
@@ -541,10 +581,14 @@ namespace Nikki.Support.Underground1.Class
 			// Read difficulties and padding
 			this.DifficultyForward = (TrackDifficulty)(br.ReadInt32());
 			this.DifficultyReverse = (TrackDifficulty)(br.ReadInt32());
-			this.Unknown0xA8 = br.ReadInt32();
-			this.Unknown0xAC = br.ReadInt32();
-			this.Unknown0xB0 = br.ReadInt32();
-			this.Unknown0xB4 = br.ReadInt32();
+			this.AIStartingRouteForward1 = br.ReadInt16();
+			this.AIStartingRouteForward2 = br.ReadInt16();
+			this.AIStartingRouteForward3 = br.ReadInt16();
+			this.AIStartingRouteForward4 = br.ReadInt16();
+			this.AIStartingRouteReverse1 = br.ReadInt16();
+			this.AIStartingRouteReverse2 = br.ReadInt16();
+			this.AIStartingRouteReverse3 = br.ReadInt16();
+			this.AIStartingRouteReverse4 = br.ReadInt16();
 			this.NumSecBeforeShorcutsAllowed = br.ReadInt16();
 			this.DriftSecondsMin = br.ReadInt16();
 			this.DriftSecondsMax = br.ReadInt16();
@@ -642,10 +686,14 @@ namespace Nikki.Support.Underground1.Class
 				// Write difficulties and padding
 				writer.WriteEnum(this.DifficultyForward);
 				writer.WriteEnum(this.DifficultyReverse);
-				writer.Write(this.Unknown0xA8);
-				writer.Write(this.Unknown0xAC);
-				writer.Write(this.Unknown0xB0);
-				writer.Write(this.Unknown0xB4);
+				writer.Write(this.AIStartingRouteForward1);
+				writer.Write(this.AIStartingRouteForward2);
+				writer.Write(this.AIStartingRouteForward3);
+				writer.Write(this.AIStartingRouteForward4);
+				writer.Write(this.AIStartingRouteReverse1);
+				writer.Write(this.AIStartingRouteReverse2);
+				writer.Write(this.AIStartingRouteReverse3);
+				writer.Write(this.AIStartingRouteReverse4);
 				writer.Write(this.NumSecBeforeShorcutsAllowed);
 				writer.Write(this.DriftSecondsMin);
 				writer.Write(this.DriftSecondsMax);
@@ -726,10 +774,14 @@ namespace Nikki.Support.Underground1.Class
 			// Write difficulties and padding
 			this.DifficultyForward = reader.ReadEnum<TrackDifficulty>();
 			this.DifficultyReverse = reader.ReadEnum<TrackDifficulty>();
-			this.Unknown0xA8 = reader.ReadInt32();
-			this.Unknown0xAC = reader.ReadInt32();
-			this.Unknown0xB0 = reader.ReadInt32();
-			this.Unknown0xB4 = reader.ReadInt32();
+			this.AIStartingRouteForward1 = reader.ReadInt16();
+			this.AIStartingRouteForward2 = reader.ReadInt16();
+			this.AIStartingRouteForward3 = reader.ReadInt16();
+			this.AIStartingRouteForward4 = reader.ReadInt16();
+			this.AIStartingRouteReverse1 = reader.ReadInt16();
+			this.AIStartingRouteReverse2 = reader.ReadInt16();
+			this.AIStartingRouteReverse3 = reader.ReadInt16();
+			this.AIStartingRouteReverse4 = reader.ReadInt16();
 			this.NumSecBeforeShorcutsAllowed = reader.ReadInt16();
 			this.DriftSecondsMin = reader.ReadInt16();
 			this.DriftSecondsMax = reader.ReadInt16();

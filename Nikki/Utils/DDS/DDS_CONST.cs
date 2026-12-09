@@ -85,6 +85,18 @@ namespace Nikki.Utils.DDS
             _PIXELFORMAT.dwABitMask = 0;
         }
 
+        public static void DDSPF_ATI2(DDS_PIXELFORMAT _PIXELFORMAT)
+        {
+            _PIXELFORMAT.dwSize = 0x20;
+            _PIXELFORMAT.dwFlags = (uint)DDS_TYPE.FOURCC;
+            _PIXELFORMAT.dwFourCC = MAKEFOURCC_R('A', 'T', 'I', '2');
+            _PIXELFORMAT.dwRGBBitCount = 0;
+            _PIXELFORMAT.dwRBitMask = 0;
+            _PIXELFORMAT.dwGBitMask = 0;
+            _PIXELFORMAT.dwBBitMask = 0;
+            _PIXELFORMAT.dwABitMask = 0;
+        }
+
         public static void DDSPF_DX10(DDS_PIXELFORMAT _PIXELFORMAT)
         {
             _PIXELFORMAT.dwSize = 0x20;

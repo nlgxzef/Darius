@@ -71,8 +71,7 @@ namespace Nikki.Support.Underground2.Framework
 		/// Does nothing: <see cref="PerformanceConfigManager"/> writes this data as part of the PerformanceConfig chunk.
 		/// </summary>
 		/// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
-		/// <param name="mark">Watermark to put in the padding blocks.</param>
-		internal override void Assemble(BinaryWriter bw, string mark) { }
+		internal override void Assemble(BinaryWriter bw) { }
 
 		/// <summary>
 		/// Does nothing: <see cref="PerformanceConfigManager"/> reads this data as part of the PerformanceConfig chunk.

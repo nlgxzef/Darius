@@ -43,10 +43,13 @@ namespace Nikki.Support.Prostreet.Class
         [Browsable(false)]
         public VinylMetaDataManager Manager { get; set; }
 
+        /// <summary>
+        /// Aspect ratio of the vinyl (VinylSystem::VinylMetadata.aspectRatio).
+        /// </summary>
         [AccessModifiable()]
         [MemoryCastable()]
         [Category("Primary")]
-        public float UnknownFloat { get; set; }
+        public float AspectRatio { get; set; }
 
         #endregion
 
@@ -64,7 +67,7 @@ namespace Nikki.Support.Prostreet.Class
         {
             this.Manager = mgr;
             this.CollectionName = key.BinString(LookupReturn.EMPTY);
-            this.UnknownFloat = f;
+            this.AspectRatio = f;
         }
         #endregion
 
@@ -73,7 +76,7 @@ namespace Nikki.Support.Prostreet.Class
         {
             var result = new VinylMetaData(CName, this.Manager)
             {
-                UnknownFloat = this.UnknownFloat
+                AspectRatio = this.AspectRatio
             };
 
             return result;
@@ -90,7 +93,7 @@ namespace Nikki.Support.Prostreet.Class
             {
 
                 writer.WriteNullTermUTF8(this._collection_name);
-                writer.Write(this.UnknownFloat);
+                writer.Write(this.AspectRatio);
                 array = ms.ToArray();
 
             }
@@ -114,7 +117,7 @@ namespace Nikki.Support.Prostreet.Class
             using var reader = new BinaryReader(ms);
 
             this._collection_name = reader.ReadNullTermUTF8();
-            this.UnknownFloat = reader.ReadSingle();
+            this.AspectRatio = reader.ReadSingle();
         }
 
         public override string ToString()

@@ -15,6 +15,9 @@ namespace Nikki.Support.Underground1.Parts.GameParts
 	/// </summary>
 	public class Opponent : SubPart
 	{
+		// Padding after PersonalityType; retail files hold leftover bytes there, kept as they are
+		private uint _padding;
+
 		/// <summary>
 		/// Name of the opponent.
 		/// </summary>
@@ -46,16 +49,17 @@ namespace Nikki.Support.Underground1.Parts.GameParts
 		public short SkillHard { get; set; }
 
 		/// <summary>
-		/// Catch up of the opponent, maybe?
+		/// Performance rating the opponent car is matched to; -1 = match the performance of the player's car
+		/// (RaceStarter::AddAIOpponentCars, RideInfo::MatchPerformance).
 		/// </summary>
 		[AccessModifiable()]
-		public short CatchUpMayb { get; set; }
+		public short PerformanceMatch { get; set; }
 
 		/// <summary>
-		/// Unknown integer value 2.
+		/// AI personality type (0-2; the game treats values above 2 as 1). The 3 bytes after it are padding.
 		/// </summary>
 		[AccessModifiable()]
-		public uint UnknownInt2 { get; set; }
+		public byte PersonalityType { get; set; }
 
 		/// <summary>
 		/// Creates a plain copy of the objects that contains same values.
@@ -79,8 +83,10 @@ namespace Nikki.Support.Underground1.Parts.GameParts
 			this.SkillEasy = br.ReadInt16();
 			this.SkillMedium = br.ReadInt16();
 			this.SkillHard = br.ReadInt16();
-			this.CatchUpMayb = br.ReadInt16();
-			this.UnknownInt2 = br.ReadUInt32();
+			this.PerformanceMatch = br.ReadInt16();
+			var personality = br.ReadUInt32();
+			this.PersonalityType = (byte)personality;
+			this._padding = personality >> 8;
 		}
 
 		/// <summary>
@@ -94,8 +100,8 @@ namespace Nikki.Support.Underground1.Parts.GameParts
 			bw.Write(this.SkillEasy);
 			bw.Write(this.SkillMedium);
 			bw.Write(this.SkillHard);
-			bw.Write(this.CatchUpMayb);
-			bw.Write(this.UnknownInt2);
+			bw.Write(this.PerformanceMatch);
+			bw.Write(this.PersonalityType | (this._padding << 8));
 		}
 
 		/// <summary>
@@ -108,8 +114,8 @@ namespace Nikki.Support.Underground1.Parts.GameParts
 			bw.Write(this.SkillEasy);
 			bw.Write(this.SkillMedium);
 			bw.Write(this.SkillHard);
-			bw.Write(this.CatchUpMayb);
-			bw.Write(this.UnknownInt2);
+			bw.Write(this.PerformanceMatch);
+			bw.Write(this.PersonalityType | (this._padding << 8));
 		}
 
 		/// <summary>
@@ -122,8 +128,10 @@ namespace Nikki.Support.Underground1.Parts.GameParts
 			this.SkillEasy = br.ReadInt16();
 			this.SkillMedium = br.ReadInt16();
 			this.SkillHard = br.ReadInt16();
-			this.CatchUpMayb = br.ReadInt16();
-			this.UnknownInt2 = br.ReadUInt32();
+			this.PerformanceMatch = br.ReadInt16();
+			var personality = br.ReadUInt32();
+			this.PersonalityType = (byte)personality;
+			this._padding = personality >> 8;
 		}
 	}
 }

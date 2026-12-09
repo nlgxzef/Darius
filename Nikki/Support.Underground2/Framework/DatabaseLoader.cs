@@ -35,6 +35,7 @@ namespace Nikki.Support.Underground2.Framework
 		private Block slottypes;
 		private Block strblocks;
 		private Block suninfos;
+		private Block animdirectory;
 		private Block tpkblocks;
 		private Block tracks;
 
@@ -49,6 +50,7 @@ namespace Nikki.Support.Underground2.Framework
 			this.presetrides = new Block(BinBlockID.PresetRides);
 			this.dbmodelparts = new Block(BinBlockID.DBCarParts);
 			this.suninfos = new Block(BinBlockID.SunInfos);
+			this.animdirectory = new Block(BinBlockID.AnimDirectory);
 			this.tracks = new Block(BinBlockID.Tracks);
 			this.fngroups = new Block(BinBlockID.FEngFiles);
 			this.strblocks = new Block(BinBlockID.STRBlocks);
@@ -124,6 +126,7 @@ namespace Nikki.Support.Underground2.Framework
 			this._db.CarTypeInfos.Disassemble(br, this.cartypeinfos);
 			this._db.PerformanceConfigs.Disassemble(br, this.perfconfigs); // after CarTypeInfos: tables take car names
 			this._db.SunInfos.Disassemble(br, this.suninfos);
+			this._db.AnimDirectories.Disassemble(br, this.animdirectory);
 			this._db.Tracks.Disassemble(br, this.tracks);
 			this._db.PresetRides.Disassemble(br, this.presetrides);
 			this._db.FNGroups.Disassemble(br, this.fngroups);
@@ -218,6 +221,10 @@ namespace Nikki.Support.Underground2.Framework
 
 					case BinBlockID.DBCarParts:
 						this.dbmodelparts.Offsets.Add(off);
+						goto default;
+
+					case BinBlockID.AnimDirectory:
+						this.animdirectory.Offsets.Add(off);
 						goto default;
 
 					case BinBlockID.SunInfos:

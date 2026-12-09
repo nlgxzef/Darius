@@ -51,11 +51,6 @@ namespace Nikki.Support.Shared.Class
 		public abstract int StringRecordCount { get; }
 
 		/// <summary>
-		/// Custom watermark written on assembly.
-		/// </summary>
-		internal string Watermark { get; set; } = String.Empty;
-
-		/// <summary>
 		/// Character set the strings of this block are packed with, or null if it isn't known.
 		/// </summary>
 		internal virtual Charset Charset => null;

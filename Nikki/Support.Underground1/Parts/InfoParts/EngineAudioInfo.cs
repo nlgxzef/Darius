@@ -163,10 +163,10 @@ namespace Nikki.Support.Underground1.Parts.InfoParts
 		public short AI_Throttle { get; set; }
 
 		/// <summary>
-		/// Unknown, never read by the game.
+		/// Fixed engine-sound rotation (0-1024) used while the camera POV type is 2 (EAXTunerCar::RotationUpdate).
 		/// </summary>
 		[AccessModifiable()]
-		public short Unknown3E { get; set; }
+		public short EngineRotationForPOV2 { get; set; }
 
 		/// <summary>
 		/// Turbo spool time, divided by the current gear ratio.
@@ -252,7 +252,7 @@ namespace Nikki.Support.Underground1.Parts.InfoParts
 			this.Down_Reattach_Scale = br.ReadSingle();
 			this.Down_Shift_Sound_Delay = br.ReadSingle();
 			this.AI_Throttle = br.ReadInt16();
-			this.Unknown3E = br.ReadInt16();
+			this.EngineRotationForPOV2 = br.ReadInt16();
 			this.TurboChargeTime = br.ReadSingle();
 			this.TurboRespoolDrop = br.ReadSingle();
 			this.Vol_TurboEngineBoost = br.ReadSingle();
@@ -294,7 +294,7 @@ namespace Nikki.Support.Underground1.Parts.InfoParts
 			bw.Write(this.Down_Reattach_Scale);
 			bw.Write(this.Down_Shift_Sound_Delay);
 			bw.Write(this.AI_Throttle);
-			bw.Write(this.Unknown3E);
+			bw.Write(this.EngineRotationForPOV2);
 			bw.Write(this.TurboChargeTime);
 			bw.Write(this.TurboRespoolDrop);
 			bw.Write(this.Vol_TurboEngineBoost);

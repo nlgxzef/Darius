@@ -65,20 +65,21 @@ namespace Nikki.Support.Carbon.Framework
 		/// Assembles collection data into byte buffers.
 		/// </summary>
 		/// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
-		/// <param name="mark">Watermark to put in the padding blocks.</param>
-		internal override void Assemble(BinaryWriter bw, string mark)
+		internal override void Assemble(BinaryWriter bw)
 		{
 			if (this.Count == 0) return;
 
-			bw.GeneratePadding(mark, this.Alignment);
+			bw.GeneratePadding(this.Alignment);
+
+			var build = CarbonBuild.Of(this.Database);
 
 			bw.WriteEnum(BinBlockID.PresetRides);
-			bw.Write(this.Count * PresetRide.BaseClassSize);
+			bw.Write(this.Count * build.PresetRideSize);
 
 			foreach (var collection in this)
 			{
 
-				collection.Assemble(bw);
+				collection.Assemble(bw, build);
 
 			}
 		}
@@ -99,7 +100,7 @@ namespace Nikki.Support.Carbon.Framework
 				br.BaseStream.Position = block.Offsets[loop] + 4;
 				var size = br.ReadInt32();
 
-				int count = size / PresetRide.BaseClassSize;
+				int count = size / CarbonBuild.Of(this.Database).PresetRideSize;
 				this.Capacity += count;
 
 				for (int i = 0; i < count; ++i)
@@ -159,7 +160,21 @@ namespace Nikki.Support.Carbon.Framework
 		/// false otherwise.</param>
 		public override void Export(string cname, BinaryWriter bw, bool serialized = true)
 		{
+			this.Export(cname, bw, serialized, null);
+		}
+
+		/// <summary>
+		/// Exports collection with CollectionName specified in the layout of a build of NFS Carbon.
+		/// </summary>
+		/// <param name="cname">CollectionName of a collection to export.</param>
+		/// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
+		/// <param name="serialized">True if collection exported should be serialized; 
+		/// false otherwise.</param>
+		/// <param name="build">Name of the build to export for; null or empty means PC.</param>
+		public override void Export(string cname, BinaryWriter bw, bool serialized, string build)
+		{
 			var index = this.IndexOf(cname);
+			var target = CarbonBuild.Find(build);
 
 			if (index == -1)
 			{
@@ -170,8 +185,8 @@ namespace Nikki.Support.Carbon.Framework
 			else
 			{
 
-				if (serialized) this[index].Serialize(bw);
-				else this[index].Assemble(bw);
+				if (serialized) this[index].Serialize(bw, target);
+				else this[index].Assemble(bw, target);
 
 			}
 		}
@@ -194,7 +209,7 @@ namespace Nikki.Support.Carbon.Framework
 			{
 
 				br.BaseStream.Position = position;
-				collection.Disassemble(br);
+				collection.Disassemble(br, CarbonBuild.FromPlainSize(br, false, CarbonBuild.Of(this.Database)));
 
 			}
 			else

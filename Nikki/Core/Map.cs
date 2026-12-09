@@ -304,6 +304,13 @@ namespace Nikki.Core
 		public static ConcurrentDictionary<uint, string> VltKeys => _vltkeys;
 
 		/// <summary>
+		/// Names of the Bin keys lists (main and custom keys) by their Vlt hash, for values the game hashes with the
+		/// Vlt hash whose names are in those lists, such as the names and surfaces of collision bounds. Unlike
+		/// <see cref="VltKeys"/>, it does not resolve other Vlt hashes.
+		/// </summary>
+		public static ConcurrentDictionary<uint, string> BinKeysByVlt { get; } = new ConcurrentDictionary<uint, string>();
+
+		/// <summary>
 		/// Map of all car part labels to <see cref="CarPartAttribType"/>.
 		/// </summary>
 		public static Dictionary<uint, CarPartAttribType> CarPartKeys => _carpartkeys;
@@ -383,6 +390,7 @@ namespace Nikki.Core
 			Hashing.PauseHashSave = false;
 
 			_binkeys.Clear();
+			BinKeysByVlt.Clear();
 			_binkeys[0] = String.Empty;
 			_binkeys[0xFFFFFFFF] = String.Empty;
 			"CV".BinHash();

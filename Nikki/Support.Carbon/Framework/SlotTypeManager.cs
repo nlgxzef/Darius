@@ -66,12 +66,11 @@ namespace Nikki.Support.Carbon.Framework
 		/// Assembles collection data into byte buffers.
 		/// </summary>
 		/// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
-		/// <param name="mark">Watermark to put in the padding blocks.</param>
-		internal override void Assemble(BinaryWriter bw, string mark)
+		internal override void Assemble(BinaryWriter bw)
 		{
 			if (this.Count == 0) return;
 
-			bw.GeneratePadding(mark, this.Alignment);
+			bw.GeneratePadding(this.Alignment);
 
 			// Write CarInfo Animation Hookups
 			var dif = 4 - this.Count % 4;
@@ -182,7 +181,22 @@ namespace Nikki.Support.Carbon.Framework
 		/// false otherwise.</param>
 		public override void Export(string cname, BinaryWriter bw, bool serialized = true)
 		{
+			this.Export(cname, bw, serialized, null);
+		}
+
+		/// <summary>
+		/// Exports collection with CollectionName specified for a build of NFS Carbon: the slot gets
+		/// the name the build gives it.
+		/// </summary>
+		/// <param name="cname">CollectionName of a collection to export.</param>
+		/// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
+		/// <param name="serialized">True if collection exported should be serialized; 
+		/// false otherwise.</param>
+		/// <param name="build">Name of the build to export for; null or empty means PC.</param>
+		public override void Export(string cname, BinaryWriter bw, bool serialized, string build)
+		{
 			var index = this.IndexOf(cname);
+			var target = CarbonBuild.Find(build);
 
 			if (index == -1)
 			{
@@ -193,11 +207,19 @@ namespace Nikki.Support.Carbon.Framework
 			else
 			{
 
-				if (serialized) this[index].Serialize(bw);
+				if (serialized) this[index].Serialize(bw, target);
 				else throw new NotSupportedException("Collection supports only serialization and no plain export");
 
 			}
 		}
+
+		/// <summary>
+		/// Gives the name the slot has in this database's build, so the PC name and the build's
+		/// name both find the collection.
+		/// </summary>
+		/// <param name="cname">CollectionName to resolve.</param>
+		/// <returns>CollectionName in this database's build.</returns>
+		protected override string ResolveCollectionName(string cname) => CarbonBuild.Of(this.Database).ToBuildSlotName(cname);
 
 		/// <summary>
 		/// Imports collection from file provided and attempts to add it to the end of 
@@ -211,7 +233,7 @@ namespace Nikki.Support.Carbon.Framework
 			var header = new SerializationHeader();
 			header.Read(br);
 
-			var collection = new SlotType();
+			var collection = new SlotType() { Manager = this }; // the manager gives the build that names the slot
 
 			if (header.ID != BinBlockID.Nikki)
 			{

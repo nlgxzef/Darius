@@ -84,6 +84,7 @@ namespace Nikki.Utils.DDS
 			TextureCompressionType.TEXCOMP_DXTC1 => true,
 			TextureCompressionType.TEXCOMP_DXTC3 => true,
 			TextureCompressionType.TEXCOMP_DXTC5 => true,
+			TextureCompressionType.TEXCOMP_DXTN => true,
 			_ => false
 		};
 
@@ -101,6 +102,7 @@ namespace Nikki.Utils.DDS
 
 				case TextureCompressionType.TEXCOMP_DXTC3:
 				case TextureCompressionType.TEXCOMP_DXTC5:
+				case TextureCompressionType.TEXCOMP_DXTN:
 					result = (1 > (this.Width + 3) / 4) ? 1 : (this.Width + 3) / 4;
 					result *= (1 > (this.Height + 3) / 4) ? 1 : (this.Height + 3) / 4;
 					result *= 16;
@@ -120,6 +122,7 @@ namespace Nikki.Utils.DDS
 				case TextureCompressionType.TEXCOMP_8BIT_IA8:
 				case TextureCompressionType.TEXCOMP_8BIT_RGB16_A8:
 				case TextureCompressionType.TEXCOMP_8BIT_RGB24_A8:
+				case TextureCompressionType.TEXCOMP_L8:
 					result = this.Width * 8 + 7;
 					result /= 8;
 					break;
@@ -170,6 +173,10 @@ namespace Nikki.Utils.DDS
 					DDS_CONST.DDSPF_DXT5(format);
 					break;
 
+				case TextureCompressionType.TEXCOMP_DXTN:
+					DDS_CONST.DDSPF_ATI2(format);
+					break;
+
 				case TextureCompressionType.TEXCOMP_4BIT:
 					DDS_CONST.DDSPF_PAL4(format);
 					break;
@@ -194,6 +201,10 @@ namespace Nikki.Utils.DDS
 
 				case TextureCompressionType.TEXCOMP_32BIT:
 					DDS_CONST.DDSPF_A8R8G8B8(format);
+					break;
+
+				case TextureCompressionType.TEXCOMP_L8:
+					DDS_CONST.DDSPF_L8(format);
 					break;
 
 				default:
@@ -222,6 +233,8 @@ namespace Nikki.Utils.DDS
 						EAComp.DXT1_32 => TextureCompressionType.TEXCOMP_DXTC1,
 						EAComp.DXT3_32 => TextureCompressionType.TEXCOMP_DXTC3,
 						EAComp.DXT5_32 => TextureCompressionType.TEXCOMP_DXTC5,
+						EAComp.ATI2_32 => TextureCompressionType.TEXCOMP_DXTN,
+						EAComp.BC5U_32 => TextureCompressionType.TEXCOMP_DXTN,
 						_ => throw new NotSupportedException("Not supported texture compression")
 					};
 					this.PaletteSize = 0;
@@ -257,6 +270,12 @@ namespace Nikki.Utils.DDS
 					this.PaletteSize = 0;
 					return;
 
+				// 8 bit luminance, as NFS World's vinyls have
+				case (uint)DDS_TYPE.LUMINANCE:
+					this.Compression = TextureCompressionType.TEXCOMP_L8;
+					this.PaletteSize = 0;
+					return;
+
 				default:
 					throw new NotSupportedException("Not supported texture compression");
 
@@ -278,6 +297,7 @@ namespace Nikki.Utils.DDS
 				TextureCompressionType.TEXCOMP_8BIT_RGB16_A8 => this.Width * this.Height,
 				TextureCompressionType.TEXCOMP_8BIT_RGB24_A8 => this.Width * this.Height,
 				TextureCompressionType.TEXCOMP_32BIT => this.Width * this.Height * 4,
+				TextureCompressionType.TEXCOMP_L8 => this.Width * this.Height,
 				_ => this.FlipToBase(this.Size)
 			};
 		}

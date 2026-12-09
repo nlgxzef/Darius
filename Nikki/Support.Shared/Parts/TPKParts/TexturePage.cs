@@ -2,12 +2,14 @@
 using Nikki.Reflection.Attributes;
 using Nikki.Utils;
 using System;
+using System.ComponentModel;
 using System.IO;
 
 
 
 namespace Nikki.Support.Shared.Parts.TPKParts
 {
+	[TypeConverter(typeof(ExpandableObjectConverter))]
 	public class TexturePage : SubPart
 	{
 		private string _name = String.Empty;

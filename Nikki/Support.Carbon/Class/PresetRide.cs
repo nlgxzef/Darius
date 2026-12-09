@@ -39,6 +39,50 @@ namespace Nikki.Support.Carbon.Class
         /// </summary>
         public const int BaseClassSize = 0x600;
 
+        /// <summary>
+        /// Tag that starts the vinyl mirror flags in serialized data exported for the Arcade build.
+        /// </summary>
+        internal const uint VinylMirrorTag = 0x5252494D; // "MIRR"
+
+        /// <summary>
+        /// Tag that starts autosculpt zones 10 and 11 in serialized data.
+        /// </summary>
+        internal const uint AutosculptExtraTag = 0x31315A41; // "AZ11"
+
+        /// <summary>
+        /// Tag that starts zones 2 to 11 of the ChopTop and Exhaust autosculpt regions in serialized data.
+        /// </summary>
+        internal const uint AutosculptTailTag = 0x45435A41; // "AZCE"
+
+        /// <summary>
+        /// Tag of the FilterBits and PhysicsLevel block in serialized presets.
+        /// </summary>
+        internal const uint FilterPhysicsTag = 0x53594850; // "PHYS"
+
+        /// <summary>
+        /// The 7 autosculpt regions that have <see cref="Autosculpt"/> zones, in the order the game stores them.
+        /// </summary>
+        private Autosculpt[] AutosculptRegions => new[]
+        {
+            this.FRONTBUMPER, this.REARBUMPER, this.SKIRT, this.WHEELS, this.HOOD, this.SPOILER, this.ROOFSCOOP,
+        };
+
+        /// <summary>
+        /// Build of the database this <see cref="PresetRide"/> belongs to; PC if it has none.
+        /// </summary>
+        private CarbonBuild Build => CarbonBuild.Of(this.Manager?.Database);
+
+        /// <summary>
+        /// All 20 vinyls, in order.
+        /// </summary>
+        private Vinyl[] Vinyls => new[]
+        {
+            this.VINYL01, this.VINYL02, this.VINYL03, this.VINYL04, this.VINYL05,
+            this.VINYL06, this.VINYL07, this.VINYL08, this.VINYL09, this.VINYL10,
+            this.VINYL11, this.VINYL12, this.VINYL13, this.VINYL14, this.VINYL15,
+            this.VINYL16, this.VINYL17, this.VINYL18, this.VINYL19, this.VINYL20,
+        };
+
         #endregion
 
         #region Properties
@@ -113,6 +157,22 @@ namespace Nikki.Support.Carbon.Class
         [MemoryCastable()]
         [Category("Primary")]
         public string Pvehicle { get; set; } = String.Empty;
+
+        /// <summary>
+        /// Filter bits of this <see cref="PresetRide"/> (PresetCar.FilterBits; 0 in every retail preset).
+        /// </summary>
+        [AccessModifiable()]
+        [MemoryCastable()]
+        [Category("Primary")]
+        public uint FilterBits { get; set; }
+
+        /// <summary>
+        /// Physics level of this <see cref="PresetRide"/> (PresetCar.PhysicsLevel; 0 in every retail preset).
+        /// </summary>
+        [AccessModifiable()]
+        [MemoryCastable()]
+        [Category("Primary")]
+        public int PhysicsLevel { get; set; }
 
         /// <summary>
         /// 
@@ -520,7 +580,12 @@ namespace Nikki.Support.Carbon.Class
         [AccessModifiable()]
         [MemoryCastable()]
         [Category("Secondary")]
-        public byte ChopTopSizeValue { get; set; }
+        [Browsable(false)]
+        public byte ChopTopSizeValue
+        {
+            get => this.CHOPTOP.AutosculptZone1;
+            set => this.CHOPTOP.AutosculptZone1 = value;
+        }
 
         /// <summary>
         /// 
@@ -528,7 +593,12 @@ namespace Nikki.Support.Carbon.Class
         [AccessModifiable()]
         [MemoryCastable()]
         [Category("Secondary")]
-        public byte ExhaustSizeValue { get; set; }
+        [Browsable(false)]
+        public byte ExhaustSizeValue
+        {
+            get => this.EXHAUSTSIZE.AutosculptZone1;
+            set => this.EXHAUSTSIZE.AutosculptZone1 = value;
+        }
 
         /// <summary>
         /// Damage attributes of this <see cref="PresetRide"/>.
@@ -761,6 +831,20 @@ namespace Nikki.Support.Carbon.Class
         [Browsable(false)]
         public Autosculpt ROOFSCOOP { get; }
 
+        /// <summary>
+        /// Autosculpt ChopTop (roof height) attributes of this <see cref="PresetRide"/>; zone 1 is <see cref="ChopTopSizeValue"/>.
+        /// </summary>
+        [Expandable("Autosculpt")]
+        [Browsable(false)]
+        public Autosculpt CHOPTOP { get; }
+
+        /// <summary>
+        /// Autosculpt Exhaust attributes of this <see cref="PresetRide"/>; zone 1 is <see cref="ExhaustSizeValue"/>.
+        /// </summary>
+        [Expandable("Autosculpt")]
+        [Browsable(false)]
+        public Autosculpt EXHAUSTSIZE { get; }
+
         #endregion
 
         #region Main
@@ -783,6 +867,8 @@ namespace Nikki.Support.Carbon.Class
             this.WHEELS = new Autosculpt();
             this.SKIRT = new Autosculpt();
             this.HOOD = new Autosculpt();
+            this.CHOPTOP = new Autosculpt();
+            this.EXHAUSTSIZE = new Autosculpt();
             this.VINYL01 = new Vinyl();
             this.VINYL02 = new Vinyl();
             this.VINYL03 = new Vinyl();
@@ -840,7 +926,14 @@ namespace Nikki.Support.Carbon.Class
         /// Assembles <see cref="PresetRide"/> into a byte array.
         /// </summary>
         /// <param name="bw"><see cref="BinaryWriter"/> to write <see cref="PresetRide"/> with.</param>
-        public override void Assemble(BinaryWriter bw)
+        public override void Assemble(BinaryWriter bw) => this.Assemble(bw, this.Build);
+
+        /// <summary>
+        /// Assembles <see cref="PresetRide"/> into a byte array in the layout of a build.
+        /// </summary>
+        /// <param name="bw"><see cref="BinaryWriter"/> to write <see cref="PresetRide"/> with.</param>
+        /// <param name="build">Build whose layout to write: 0x600 bytes on PC, 0x650 on Arcade.</param>
+        public void Assemble(BinaryWriter bw, CarbonBuild build)
         {
             bw.Write((long)0);
 
@@ -854,7 +947,9 @@ namespace Nikki.Support.Carbon.Class
             bw.Write(this.Frontend.VltHash());
             bw.Write((int)0);
             bw.Write(this.Pvehicle.VltHash());
-            bw.WriteBytes(0, 0xC);
+            bw.Write((int)0); // high half of VehicleKey
+            bw.Write(this.FilterBits);
+            bw.Write(this.PhysicsLevel);
 
             // Start writing parts
             bw.Write(this.Base.BinHash());
@@ -933,54 +1028,62 @@ namespace Nikki.Support.Carbon.Class
             this.PAINT_VALUES.Write(bw);
             this.WHEEL_PAINT_VALUES.Write(bw);
 
-            // Write Autosculpt
+            // Write Autosculpt: 9 regions of 11 zones (AutosculptPoseValues at 0x22C)
             this.FRONTBUMPER.Write(bw);
-            bw.Write((short)0);
+            this.FRONTBUMPER.WriteExtra(bw);
             this.REARBUMPER.Write(bw);
-            bw.Write((short)0);
+            this.REARBUMPER.WriteExtra(bw);
             this.SKIRT.Write(bw);
-            bw.Write((short)0);
+            this.SKIRT.WriteExtra(bw);
             this.WHEELS.Write(bw);
-            bw.Write((short)0);
+            this.WHEELS.WriteExtra(bw);
             this.HOOD.Write(bw);
-            bw.Write((short)0);
+            this.HOOD.WriteExtra(bw);
             this.SPOILER.Write(bw);
-            bw.Write((short)0);
+            this.SPOILER.WriteExtra(bw);
             this.ROOFSCOOP.Write(bw);
-            bw.Write((short)0);
-            bw.Write(this.ChopTopSizeValue);
-            bw.WriteBytes(0, 10);
-            bw.Write(this.ExhaustSizeValue);
-            bw.WriteBytes(0, 11);
+            this.ROOFSCOOP.WriteExtra(bw);
+            this.CHOPTOP.Write(bw);
+            this.CHOPTOP.WriteExtra(bw);
+            this.EXHAUSTSIZE.Write(bw);
+            this.EXHAUSTSIZE.WriteExtra(bw);
+            bw.Write((byte)0);
 
             // Write Vinyls
-            this.VINYL01.Write(bw);
-            this.VINYL02.Write(bw);
-            this.VINYL03.Write(bw);
-            this.VINYL04.Write(bw);
-            this.VINYL05.Write(bw);
-            this.VINYL06.Write(bw);
-            this.VINYL07.Write(bw);
-            this.VINYL08.Write(bw);
-            this.VINYL09.Write(bw);
-            this.VINYL10.Write(bw);
-            this.VINYL11.Write(bw);
-            this.VINYL12.Write(bw);
-            this.VINYL13.Write(bw);
-            this.VINYL14.Write(bw);
-            this.VINYL15.Write(bw);
-            this.VINYL16.Write(bw);
-            this.VINYL17.Write(bw);
-            this.VINYL18.Write(bw);
-            this.VINYL19.Write(bw);
-            this.VINYL20.Write(bw);
+            this.VINYL01.Write(bw, build);
+            this.VINYL02.Write(bw, build);
+            this.VINYL03.Write(bw, build);
+            this.VINYL04.Write(bw, build);
+            this.VINYL05.Write(bw, build);
+            this.VINYL06.Write(bw, build);
+            this.VINYL07.Write(bw, build);
+            this.VINYL08.Write(bw, build);
+            this.VINYL09.Write(bw, build);
+            this.VINYL10.Write(bw, build);
+            this.VINYL11.Write(bw, build);
+            this.VINYL12.Write(bw, build);
+            this.VINYL13.Write(bw, build);
+            this.VINYL14.Write(bw, build);
+            this.VINYL15.Write(bw, build);
+            this.VINYL16.Write(bw, build);
+            this.VINYL17.Write(bw, build);
+            this.VINYL18.Write(bw, build);
+            this.VINYL19.Write(bw, build);
+            this.VINYL20.Write(bw, build);
         }
 
         /// <summary>
         /// Disassembles array into <see cref="PresetRide"/> properties.
         /// </summary>
         /// <param name="br"><see cref="BinaryReader"/> to read <see cref="PresetRide"/> with.</param>
-        public override void Disassemble(BinaryReader br)
+        public override void Disassemble(BinaryReader br) => this.Disassemble(br, this.Build);
+
+        /// <summary>
+        /// Disassembles array in the layout of a build into <see cref="PresetRide"/> properties.
+        /// </summary>
+        /// <param name="br"><see cref="BinaryReader"/> to read <see cref="PresetRide"/> with.</param>
+        /// <param name="build">Build whose layout the data has.</param>
+        public void Disassemble(BinaryReader br, CarbonBuild build)
         {
             br.BaseStream.Position += 8;
 
@@ -994,7 +1097,9 @@ namespace Nikki.Support.Carbon.Class
             this.Frontend = br.ReadUInt32().VltString(LookupReturn.EMPTY);
             br.BaseStream.Position += 4;
             this.Pvehicle = br.ReadUInt32().VltString(LookupReturn.EMPTY);
-            br.BaseStream.Position += 0xC;
+            br.BaseStream.Position += 4; // high half of VehicleKey
+            this.FilterBits = br.ReadUInt32();
+            this.PhysicsLevel = br.ReadInt32();
 
             // Start reading parts
             this.Base = br.ReadUInt32().BinString(LookupReturn.EMPTY);
@@ -1075,45 +1180,46 @@ namespace Nikki.Support.Carbon.Class
 
             // Read Autosculpt
             this.FRONTBUMPER.Read(br);
-            br.BaseStream.Position += 2;
+            this.FRONTBUMPER.ReadExtra(br);
             this.REARBUMPER.Read(br);
-            br.BaseStream.Position += 2;
+            this.REARBUMPER.ReadExtra(br);
             this.SKIRT.Read(br);
-            br.BaseStream.Position += 2;
+            this.SKIRT.ReadExtra(br);
             this.WHEELS.Read(br);
-            br.BaseStream.Position += 2;
+            this.WHEELS.ReadExtra(br);
             this.HOOD.Read(br);
-            br.BaseStream.Position += 2;
+            this.HOOD.ReadExtra(br);
             this.SPOILER.Read(br);
-            br.BaseStream.Position += 2;
+            this.SPOILER.ReadExtra(br);
             this.ROOFSCOOP.Read(br);
-            br.BaseStream.Position += 2;
-            this.ChopTopSizeValue = br.ReadByte();
-            br.BaseStream.Position += 10;
-            this.ExhaustSizeValue = br.ReadByte();
-            br.BaseStream.Position += 11;
+            this.ROOFSCOOP.ReadExtra(br);
+            this.CHOPTOP.Read(br);
+            this.CHOPTOP.ReadExtra(br);
+            this.EXHAUSTSIZE.Read(br);
+            this.EXHAUSTSIZE.ReadExtra(br);
+            br.BaseStream.Position += 1;
 
             // Read Vinyls
-            this.VINYL01.Read(br);
-            this.VINYL02.Read(br);
-            this.VINYL03.Read(br);
-            this.VINYL04.Read(br);
-            this.VINYL05.Read(br);
-            this.VINYL06.Read(br);
-            this.VINYL07.Read(br);
-            this.VINYL08.Read(br);
-            this.VINYL09.Read(br);
-            this.VINYL10.Read(br);
-            this.VINYL11.Read(br);
-            this.VINYL12.Read(br);
-            this.VINYL13.Read(br);
-            this.VINYL14.Read(br);
-            this.VINYL15.Read(br);
-            this.VINYL16.Read(br);
-            this.VINYL17.Read(br);
-            this.VINYL18.Read(br);
-            this.VINYL19.Read(br);
-            this.VINYL20.Read(br);
+            this.VINYL01.Read(br, build);
+            this.VINYL02.Read(br, build);
+            this.VINYL03.Read(br, build);
+            this.VINYL04.Read(br, build);
+            this.VINYL05.Read(br, build);
+            this.VINYL06.Read(br, build);
+            this.VINYL07.Read(br, build);
+            this.VINYL08.Read(br, build);
+            this.VINYL09.Read(br, build);
+            this.VINYL10.Read(br, build);
+            this.VINYL11.Read(br, build);
+            this.VINYL12.Read(br, build);
+            this.VINYL13.Read(br, build);
+            this.VINYL14.Read(br, build);
+            this.VINYL15.Read(br, build);
+            this.VINYL16.Read(br, build);
+            this.VINYL17.Read(br, build);
+            this.VINYL18.Read(br, build);
+            this.VINYL19.Read(br, build);
+            this.VINYL20.Read(br, build);
         }
 
         /// <summary>
@@ -1147,7 +1253,16 @@ namespace Nikki.Support.Carbon.Class
         /// Serializes instance into a byte array and stores it in the file provided.
         /// </summary>
         /// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
-        public override void Serialize(BinaryWriter bw)
+        public override void Serialize(BinaryWriter bw) => this.Serialize(bw, CarbonBuild.PC);
+
+        /// <summary>
+        /// Serializes instance for a build into a byte array and stores it in the file provided.
+        /// The data is always the PC one; builds with more data add it after, as
+        /// <see cref="VinylMirrorTag"/> and one byte per vinyl, which other builds skip.
+        /// </summary>
+        /// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
+        /// <param name="build">Build to serialize for.</param>
+        public void Serialize(BinaryWriter bw, CarbonBuild build)
         {
             byte[] array;
             using (var ms = new MemoryStream(0x2000))
@@ -1268,6 +1383,29 @@ namespace Nikki.Support.Carbon.Class
                 this.VINYL18.Serialize(writer);
                 this.VINYL19.Serialize(writer);
                 this.VINYL20.Serialize(writer);
+
+                // Autosculpt zones 10 and 11, after the older data so that older imports skip them
+                writer.Write(AutosculptExtraTag);
+                foreach (var region in this.AutosculptRegions) region.WriteExtra(writer);
+
+                // ChopTop and Exhaust autosculpt zones 2 to 11 (zone 1 is written above)
+                writer.Write(AutosculptTailTag);
+                this.CHOPTOP.WriteTail(writer);
+                this.EXHAUSTSIZE.WriteTail(writer);
+
+                // Arcade only: vinyl mirror flags
+                if (build.HasVinylMirror)
+                {
+
+                    writer.Write(VinylMirrorTag);
+                    foreach (var vinyl in this.Vinyls) writer.Write(vinyl.Mirror == eBoolean.True ? (byte)1 : (byte)0);
+
+                }
+
+                // FilterBits and PhysicsLevel (added in 2.12), last so that older versions read everything before them
+                writer.Write(FilterPhysicsTag);
+                writer.Write(this.FilterBits);
+                writer.Write(this.PhysicsLevel);
 
                 array = ms.ToArray();
 
@@ -1409,6 +1547,43 @@ namespace Nikki.Support.Carbon.Class
             this.VINYL18.Deserialize(reader);
             this.VINYL19.Deserialize(reader);
             this.VINYL20.Deserialize(reader);
+
+            // Tagged blocks newer versions add after the older data: autosculpt zones 10 and 11, and
+            // (exported for Arcade) vinyl mirror flags
+            while (reader.BaseStream.Length - reader.BaseStream.Position >= 4)
+            {
+
+                var tag = reader.ReadUInt32();
+
+                if (tag == AutosculptExtraTag)
+                {
+
+                    foreach (var region in this.AutosculptRegions) region.ReadExtra(reader);
+
+                }
+                else if (tag == AutosculptTailTag)
+                {
+
+                    this.CHOPTOP.ReadTail(reader);
+                    this.EXHAUSTSIZE.ReadTail(reader);
+
+                }
+                else if (tag == FilterPhysicsTag)
+                {
+
+                    this.FilterBits = reader.ReadUInt32();
+                    this.PhysicsLevel = reader.ReadInt32();
+
+                }
+                else if (tag == VinylMirrorTag)
+                {
+
+                    foreach (var vinyl in this.Vinyls) vinyl.Mirror = reader.ReadByte() == 0 ? eBoolean.False : eBoolean.True;
+
+                }
+                else break;
+
+            }
         }
 
         #endregion

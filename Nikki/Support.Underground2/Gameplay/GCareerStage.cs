@@ -251,12 +251,12 @@ namespace Nikki.Support.Underground2.Gameplay
 		public short AttribSponsor5 { get; set; }
 
 		/// <summary>
-		/// Unknown value at offset 0x04.
+		/// Cash bonus per star of visual rating earned in this stage (PlayerCareerState::GetStarRatingPurse).
 		/// </summary>
 		[AccessModifiable()]
 		[MemoryCastable()]
 		[Category("Secondary")]
-		public short Unknown0x04 { get; set; }
+		public short StarRatingPurse { get; set; }
 
 		/// <summary>
 		/// Career identifier of this stage.
@@ -323,12 +323,12 @@ namespace Nikki.Support.Underground2.Gameplay
 		public byte Unknown0x36 { get; set; }
 
 		/// <summary>
-		/// Unknown value at offset 0x37.
+		/// Maximum number of SUV events shown on the map (event-pile type 5; used only while the player drives an SUV).
 		/// </summary>
 		[AccessModifiable()]
 		[MemoryCastable()]
 		[Category("Secondary")]
-		public byte Unknown0x37 { get; set; }
+		public byte MaxSUVEventsShownOnMap { get; set; }
 
 		/// <summary>
 		/// Unknown value at offset 0x38.
@@ -395,44 +395,38 @@ namespace Nikki.Support.Underground2.Gameplay
 		public byte Unknown0x3F { get; set; }
 
 		/// <summary>
-		/// Unknown value at offset 0x41.
+		/// Maximum number of hidden events kept in the event pile; 0xFF = no limit (PlayerCareerState::BuildListOfEvents).
 		/// </summary>
 		[AccessModifiable()]
 		[MemoryCastable()]
 		[Category("Secondary")]
-		public byte Unknown0x41 { get; set; }
+		public byte MaxHiddenEventsInPile { get; set; }
 
 		/// <summary>
-		/// Unknown value at offset 0x42
+		/// Number of races over which the AI performance match ramps from AIPerformanceMatchStart to AIPerformanceMatchEnd
+		/// (RuntimeCareerStageInfo::GetAIPerformanceMatchingParameter).
 		/// </summary>
 		[AccessModifiable()]
 		[MemoryCastable()]
 		[Category("Secondary")]
-		public byte Unknown0x42 { get; set; }
+		public short AIPerformanceRaceCount { get; set; }
+
 
 		/// <summary>
-		/// Unknown value at offset 0x43
+		/// AI performance level matched at the start of the stage; lerped to AIPerformanceMatchEnd over AIPerformanceRaceCount races.
 		/// </summary>
 		[AccessModifiable()]
 		[MemoryCastable()]
 		[Category("Secondary")]
-		public byte Unknown0x43 { get; set; }
+		public int AIPerformanceMatchStart { get; set; }
 
 		/// <summary>
-		/// Unknown value at offset 0x44.
+		/// AI performance level matched once AIPerformanceRaceCount races are done.
 		/// </summary>
 		[AccessModifiable()]
 		[MemoryCastable()]
 		[Category("Secondary")]
-		public float Unknown0x44 { get; set; }
-
-		/// <summary>
-		/// Unknown value at offset 0x48.
-		/// </summary>
-		[AccessModifiable()]
-		[MemoryCastable()]
-		[Category("Secondary")]
-		public float Unknown0x48 { get; set; }
+		public int AIPerformanceMatchEnd { get; set; }
 
 		/// <summary>
 		/// Unknown value at offset 0x4C.
@@ -487,7 +481,7 @@ namespace Nikki.Support.Underground2.Gameplay
 			bw.Write(Byte.Parse(this._collection_name));
 			bw.Write(this.NumberOfSponsorsToChoose);
 			bw.Write(this.OutrunCashValue);
-			bw.Write(this.Unknown0x04);
+			bw.Write(this.StarRatingPurse);
 			bw.Write(this.CareerIdentifier);
 
 			bw.Write(this.StageSponsor1.BinHash());
@@ -518,7 +512,7 @@ namespace Nikki.Support.Underground2.Gameplay
 
 			bw.Write(this.Unknown0x35);
 			bw.Write(this.Unknown0x36);
-			bw.Write(this.Unknown0x37);
+			bw.Write(this.MaxSUVEventsShownOnMap);
 			bw.Write(this.Unknown0x38);
 			bw.Write(this.Unknown0x39);
 			bw.Write(this.Unknown0x3A);
@@ -529,11 +523,10 @@ namespace Nikki.Support.Underground2.Gameplay
 			bw.Write(this.Unknown0x3F);
 
 			bw.Write(this.MaxOutrunEvents);
-			bw.Write(this.Unknown0x41);
-			bw.Write(this.Unknown0x42);
-			bw.Write(this.Unknown0x43);
-			bw.Write(this.Unknown0x44);
-			bw.Write(this.Unknown0x48);
+			bw.Write(this.MaxHiddenEventsInPile);
+			bw.Write(this.AIPerformanceRaceCount);
+			bw.Write(this.AIPerformanceMatchStart);
+			bw.Write(this.AIPerformanceMatchEnd);
 			bw.Write(this.Unknown0x4C);
 		}
 
@@ -549,7 +542,7 @@ namespace Nikki.Support.Underground2.Gameplay
 			// Regular settings
 			this.NumberOfSponsorsToChoose = br.ReadByte();
 			this.OutrunCashValue = br.ReadInt16();
-			this.Unknown0x04 = br.ReadInt16();
+			this.StarRatingPurse = br.ReadInt16();
 			this.CareerIdentifier = br.ReadInt16();
 
 			// Sponsor Settings
@@ -582,7 +575,7 @@ namespace Nikki.Support.Underground2.Gameplay
 			// Unknown Yet Values
 			this.Unknown0x35 = br.ReadByte();
 			this.Unknown0x36 = br.ReadByte();
-			this.Unknown0x37 = br.ReadByte();
+			this.MaxSUVEventsShownOnMap = br.ReadByte();
 			this.Unknown0x38 = br.ReadByte();
 			this.Unknown0x39 = br.ReadByte();
 			this.Unknown0x3A = br.ReadByte();
@@ -592,11 +585,10 @@ namespace Nikki.Support.Underground2.Gameplay
 			this.Unknown0x3E = br.ReadByte();
 			this.Unknown0x3F = br.ReadByte();
 			this.MaxOutrunEvents = br.ReadByte();
-			this.Unknown0x41 = br.ReadByte();
-			this.Unknown0x42 = br.ReadByte();
-			this.Unknown0x43 = br.ReadByte();
-			this.Unknown0x44 = br.ReadSingle();
-			this.Unknown0x48 = br.ReadSingle();
+			this.MaxHiddenEventsInPile = br.ReadByte();
+			this.AIPerformanceRaceCount = br.ReadInt16();
+			this.AIPerformanceMatchStart = br.ReadInt32();
+			this.AIPerformanceMatchEnd = br.ReadInt32();
 			this.Unknown0x4C = br.ReadSingle();
 		}
 
@@ -636,7 +628,7 @@ namespace Nikki.Support.Underground2.Gameplay
 			bw.Write(Byte.Parse(this._collection_name));
 			bw.Write(this.NumberOfSponsorsToChoose);
 			bw.Write(this.OutrunCashValue);
-			bw.Write(this.Unknown0x04);
+			bw.Write(this.StarRatingPurse);
 			bw.Write(this.CareerIdentifier);
 			bw.WriteNullTermUTF8(this.StageSponsor1);
 			bw.WriteNullTermUTF8(this.StageSponsor2);
@@ -661,7 +653,7 @@ namespace Nikki.Support.Underground2.Gameplay
 			bw.Write(this.MaxSprintsShownOnMap);
 			bw.Write(this.Unknown0x35);
 			bw.Write(this.Unknown0x36);
-			bw.Write(this.Unknown0x37);
+			bw.Write(this.MaxSUVEventsShownOnMap);
 			bw.Write(this.Unknown0x38);
 			bw.Write(this.Unknown0x39);
 			bw.Write(this.Unknown0x3A);
@@ -671,11 +663,10 @@ namespace Nikki.Support.Underground2.Gameplay
 			bw.Write(this.Unknown0x3E);
 			bw.Write(this.Unknown0x3F);
 			bw.Write(this.MaxOutrunEvents);
-			bw.Write(this.Unknown0x41);
-			bw.Write(this.Unknown0x42);
-			bw.Write(this.Unknown0x43);
-			bw.Write(this.Unknown0x44);
-			bw.Write(this.Unknown0x48);
+			bw.Write(this.MaxHiddenEventsInPile);
+			bw.Write(this.AIPerformanceRaceCount);
+			bw.Write(this.AIPerformanceMatchStart);
+			bw.Write(this.AIPerformanceMatchEnd);
 			bw.Write(this.Unknown0x4C);
 		}
 
@@ -688,7 +679,7 @@ namespace Nikki.Support.Underground2.Gameplay
 			this._collection_name = br.ReadByte().ToString();
 			this.NumberOfSponsorsToChoose = br.ReadByte();
 			this.OutrunCashValue = br.ReadInt16();
-			this.Unknown0x04 = br.ReadInt16();
+			this.StarRatingPurse = br.ReadInt16();
 			this.CareerIdentifier = br.ReadInt16();
 			this.StageSponsor1 = br.ReadNullTermUTF8();
 			this.StageSponsor2 = br.ReadNullTermUTF8();
@@ -713,7 +704,7 @@ namespace Nikki.Support.Underground2.Gameplay
 			this.MaxSprintsShownOnMap = br.ReadByte();
 			this.Unknown0x35 = br.ReadByte();
 			this.Unknown0x36 = br.ReadByte();
-			this.Unknown0x37 = br.ReadByte();
+			this.MaxSUVEventsShownOnMap = br.ReadByte();
 			this.Unknown0x38 = br.ReadByte();
 			this.Unknown0x39 = br.ReadByte();
 			this.Unknown0x3A = br.ReadByte();
@@ -723,11 +714,10 @@ namespace Nikki.Support.Underground2.Gameplay
 			this.Unknown0x3E = br.ReadByte();
 			this.Unknown0x3F = br.ReadByte();
 			this.MaxOutrunEvents = br.ReadByte();
-			this.Unknown0x41 = br.ReadByte();
-			this.Unknown0x42 = br.ReadByte();
-			this.Unknown0x43 = br.ReadByte();
-			this.Unknown0x44 = br.ReadSingle();
-			this.Unknown0x48 = br.ReadSingle();
+			this.MaxHiddenEventsInPile = br.ReadByte();
+			this.AIPerformanceRaceCount = br.ReadInt16();
+			this.AIPerformanceMatchStart = br.ReadInt32();
+			this.AIPerformanceMatchEnd = br.ReadInt32();
 			this.Unknown0x4C = br.ReadSingle();
 		}
 

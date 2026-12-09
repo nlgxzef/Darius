@@ -180,12 +180,14 @@ namespace Nikki.Support.Underground2.Gameplay
 		public float RequiredVisualRating { get; set; }
 
 		/// <summary>
-		/// Unknown value at offset 0x34.
+		/// What the player has to do before this showcase is offered: 0 = enter any shop, 1 = enter the shop named by
+		/// DescAttrib, 2 = complete the event named by DescAttrib. The game tests no other value, so 3 and 4 (used in retail)
+		/// have no prerequisite (ShowcaseData::DoWeNeedToEnterThisShop / DoWeNeedToCompleteThisEvent).
 		/// </summary>
 		[AccessModifiable()]
 		[MemoryCastable()]
 		[Category("Secondary")]
-		public byte Unknown0x34 { get; set; }
+		public byte RequirementType { get; set; }
 
 		/// <summary>
 		/// True if this <see cref="GShowcase"/> is required to complete; false otherwise.
@@ -250,7 +252,7 @@ namespace Nikki.Support.Underground2.Gameplay
 			bw.Write(this.DescStringLabel.BinHash());
 			bw.Write(this.DestinationPoint.BinHash());
 			bw.Write((int)0);
-			bw.Write(this.Unknown0x34);
+			bw.Write(this.RequirementType);
 			bw.WriteEnum(this.RequiredToComplete);
 			bw.Write((short)0);
 			bw.Write(this.DescAttrib.BinHash());
@@ -274,7 +276,7 @@ namespace Nikki.Support.Underground2.Gameplay
 			this.DescStringLabel = br.ReadUInt32().BinString(LookupReturn.EMPTY);
 			this.DestinationPoint = br.ReadUInt32().BinString(LookupReturn.EMPTY);
 			br.BaseStream.Position += 4;
-			this.Unknown0x34 = br.ReadByte();
+			this.RequirementType = br.ReadByte();
 			this.RequiredToComplete = br.ReadEnum<eBoolean>();
 			br.BaseStream.Position += 2;
 			this.DescAttrib = br.ReadUInt32().BinString(LookupReturn.EMPTY);
@@ -320,7 +322,7 @@ namespace Nikki.Support.Underground2.Gameplay
 			bw.Write(this.CashValue);
 			bw.WriteNullTermUTF8(this.DescStringLabel);
 			bw.WriteNullTermUTF8(this.DestinationPoint);
-			bw.Write(this.Unknown0x34);
+			bw.Write(this.RequirementType);
 			bw.WriteEnum(this.RequiredToComplete);
 			bw.WriteNullTermUTF8(this.DescAttrib);
 			bw.Write(this.RequiredVisualRating);
@@ -338,7 +340,7 @@ namespace Nikki.Support.Underground2.Gameplay
 			this.CashValue = br.ReadInt16();
 			this.DescStringLabel = br.ReadNullTermUTF8();
 			this.DestinationPoint = br.ReadNullTermUTF8();
-			this.Unknown0x34 = br.ReadByte();
+			this.RequirementType = br.ReadByte();
 			this.RequiredToComplete = br.ReadEnum<eBoolean>();
 			this.DescAttrib = br.ReadNullTermUTF8();
 			this.RequiredVisualRating = br.ReadSingle();

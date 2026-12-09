@@ -186,6 +186,78 @@ namespace Nikki.Support.MostWanted.Class
 		public short NumSecBeforeShorcutsAllowed { get; set; }
 
 		/// <summary>
+		/// Route AI racers are forced to start on, forward direction, slot 1 (OverrideStartingRouteForAI[0][0]); -1 = none.
+		/// </summary>
+		[AccessModifiable()]
+		[StaticModifiable()]
+		[MemoryCastable()]
+		[Category("Secondary")]
+		public short AIStartingRouteForward1 { get; set; } = -1;
+
+		/// <summary>
+		/// Route AI racers are forced to start on, forward direction, slot 2 (OverrideStartingRouteForAI[0][1]); -1 = none.
+		/// </summary>
+		[AccessModifiable()]
+		[StaticModifiable()]
+		[MemoryCastable()]
+		[Category("Secondary")]
+		public short AIStartingRouteForward2 { get; set; } = -1;
+
+		/// <summary>
+		/// Route AI racers are forced to start on, forward direction, slot 3 (OverrideStartingRouteForAI[0][2]); -1 = none.
+		/// </summary>
+		[AccessModifiable()]
+		[StaticModifiable()]
+		[MemoryCastable()]
+		[Category("Secondary")]
+		public short AIStartingRouteForward3 { get; set; } = -1;
+
+		/// <summary>
+		/// Route AI racers are forced to start on, forward direction, slot 4 (OverrideStartingRouteForAI[0][3]); -1 = none.
+		/// </summary>
+		[AccessModifiable()]
+		[StaticModifiable()]
+		[MemoryCastable()]
+		[Category("Secondary")]
+		public short AIStartingRouteForward4 { get; set; } = -1;
+
+		/// <summary>
+		/// Route AI racers are forced to start on, reverse direction, slot 1 (OverrideStartingRouteForAI[1][0]); -1 = none.
+		/// </summary>
+		[AccessModifiable()]
+		[StaticModifiable()]
+		[MemoryCastable()]
+		[Category("Secondary")]
+		public short AIStartingRouteReverse1 { get; set; } = -1;
+
+		/// <summary>
+		/// Route AI racers are forced to start on, reverse direction, slot 2 (OverrideStartingRouteForAI[1][1]); -1 = none.
+		/// </summary>
+		[AccessModifiable()]
+		[StaticModifiable()]
+		[MemoryCastable()]
+		[Category("Secondary")]
+		public short AIStartingRouteReverse2 { get; set; } = -1;
+
+		/// <summary>
+		/// Route AI racers are forced to start on, reverse direction, slot 3 (OverrideStartingRouteForAI[1][2]); -1 = none.
+		/// </summary>
+		[AccessModifiable()]
+		[StaticModifiable()]
+		[MemoryCastable()]
+		[Category("Secondary")]
+		public short AIStartingRouteReverse3 { get; set; } = -1;
+
+		/// <summary>
+		/// Route AI racers are forced to start on, reverse direction, slot 4 (OverrideStartingRouteForAI[1][3]); -1 = none.
+		/// </summary>
+		[AccessModifiable()]
+		[StaticModifiable()]
+		[MemoryCastable()]
+		[Category("Secondary")]
+		public short AIStartingRouteReverse4 { get; set; } = -1;
+
+		/// <summary>
 		/// Indicates minimum amount of seconds to drift.
 		/// </summary>
 		[AccessModifiable()]
@@ -558,10 +630,14 @@ namespace Nikki.Support.MostWanted.Class
 			// Write difficulties and padding
 			bw.Write((int)this.DifficultyForward);
 			bw.Write((int)this.DifficultyReverse);
-			bw.Write(-1);
-			bw.Write(-1);
-			bw.Write(-1);
-			bw.Write(-1);
+			bw.Write(this.AIStartingRouteForward1);
+			bw.Write(this.AIStartingRouteForward2);
+			bw.Write(this.AIStartingRouteForward3);
+			bw.Write(this.AIStartingRouteForward4);
+			bw.Write(this.AIStartingRouteReverse1);
+			bw.Write(this.AIStartingRouteReverse2);
+			bw.Write(this.AIStartingRouteReverse3);
+			bw.Write(this.AIStartingRouteReverse4);
 			bw.Write(this.NumSecBeforeShorcutsAllowed);
 			bw.Write(this.DriftSecondsMin);
 			bw.Write(this.DriftSecondsMax);
@@ -644,10 +720,14 @@ namespace Nikki.Support.MostWanted.Class
 			this.DifficultyForward = (TrackDifficulty)(br.ReadInt32());
 			this.DifficultyReverse = (TrackDifficulty)(br.ReadInt32());
 
-			// For some weird reason there is a random chance of padding being different
-			// We read till we get away from 0xFFFFFFFF
-			while (br.ReadInt32() == -1) { }
-			br.BaseStream.Position -= 4;
+			this.AIStartingRouteForward1 = br.ReadInt16();
+			this.AIStartingRouteForward2 = br.ReadInt16();
+			this.AIStartingRouteForward3 = br.ReadInt16();
+			this.AIStartingRouteForward4 = br.ReadInt16();
+			this.AIStartingRouteReverse1 = br.ReadInt16();
+			this.AIStartingRouteReverse2 = br.ReadInt16();
+			this.AIStartingRouteReverse3 = br.ReadInt16();
+			this.AIStartingRouteReverse4 = br.ReadInt16();
 			
 			this.NumSecBeforeShorcutsAllowed = br.ReadInt16();
 			this.DriftSecondsMin = br.ReadInt16();
@@ -789,6 +869,16 @@ namespace Nikki.Support.MostWanted.Class
 				writer.Write(this.MenuMapZoomWidth);
 				writer.Write(this.MenuMapStartZoomed);
 
+				// AI starting routes (added in 2.12; older files end before them)
+				writer.Write(this.AIStartingRouteForward1);
+				writer.Write(this.AIStartingRouteForward2);
+				writer.Write(this.AIStartingRouteForward3);
+				writer.Write(this.AIStartingRouteForward4);
+				writer.Write(this.AIStartingRouteReverse1);
+				writer.Write(this.AIStartingRouteReverse2);
+				writer.Write(this.AIStartingRouteReverse3);
+				writer.Write(this.AIStartingRouteReverse4);
+
 				array = ms.ToArray();
 
 			}
@@ -883,6 +973,19 @@ namespace Nikki.Support.MostWanted.Class
 			this.MenuMapZoomOffsetY = reader.ReadSingle();
 			this.MenuMapZoomWidth = reader.ReadSingle();
 			this.MenuMapStartZoomed = reader.ReadInt32();
+
+			// AI starting routes, only in files saved by 2.12 and later
+			if (ms.Position < ms.Length)
+			{
+				this.AIStartingRouteForward1 = reader.ReadInt16();
+				this.AIStartingRouteForward2 = reader.ReadInt16();
+				this.AIStartingRouteForward3 = reader.ReadInt16();
+				this.AIStartingRouteForward4 = reader.ReadInt16();
+				this.AIStartingRouteReverse1 = reader.ReadInt16();
+				this.AIStartingRouteReverse2 = reader.ReadInt16();
+				this.AIStartingRouteReverse3 = reader.ReadInt16();
+				this.AIStartingRouteReverse4 = reader.ReadInt16();
+			}
 		}
 
 		#endregion

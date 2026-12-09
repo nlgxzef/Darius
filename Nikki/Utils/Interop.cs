@@ -59,13 +59,45 @@ namespace Nikki.Utils
 			return Compressor.Compress(input, start, count, ToFootman(type));
 		}
 
-		// the values of both enums are the magic of each block; COMP has no compressor
+		/// <summary>
+		/// Checks whether buffer is a file compressed in place (0x66113388), as NFS World's GlobalC.lzc.
+		/// </summary>
+		/// <param name="input">Array to check.</param>
+		/// <returns>True if the array is a file compressed in place.</returns>
+		public static bool IsInPlace(byte[] input) => InPlace.IsInPlace(input);
+
+		/// <summary>
+		/// Decompresses a file compressed in place.
+		/// </summary>
+		/// <param name="input">Array to decompress.</param>
+		/// <returns>Decompressed data.</returns>
+		/// <exception cref="InvalidDataException">The file is damaged.</exception>
+		public static byte[] DecompressInPlace(byte[] input)
+		{
+			return InPlace.Decompress(input)
+				?? throw new InvalidDataException("The file compressed in place is damaged and cannot be decompressed.");
+		}
+
+		/// <summary>
+		/// Compresses buffer into a file compressed in place, in JDLZ blocks of 32 KB as the games write it.
+		/// </summary>
+		/// <param name="input">Array to compress.</param>
+		/// <returns>Compressed data.</returns>
+		public static byte[] CompressInPlace(byte[] input)
+		{
+			if (input == null) return null;
+
+			return InPlace.Compress(input);
+		}
+
+		// the values of both enums are the magic of each block
 		private static CompressionType ToFootman(LZCompressionType type) => type switch
 		{
 			LZCompressionType.RAWW => CompressionType.RAWW,
 			LZCompressionType.JDLZ => CompressionType.JDLZ,
 			LZCompressionType.HUFF => CompressionType.HUFF,
 			LZCompressionType.RFPK => CompressionType.RFPK,
+			LZCompressionType.COMP => CompressionType.COMP,
 			LZCompressionType.BEST => CompressionType.BEST,
 			_ => throw new ArgumentOutOfRangeException(nameof(type), type, "There is no compressor for this type."),
 		};

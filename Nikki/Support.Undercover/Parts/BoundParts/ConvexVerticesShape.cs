@@ -4,6 +4,7 @@ using Nikki.Reflection.Attributes;
 using Nikki.Support.Undercover.Class;
 using System.Collections.Generic;
 using System.ComponentModel;
+using Nikki.Reflection.Enum;
 using System.IO;
 
 namespace Nikki.Support.Undercover.Parts.BoundParts
@@ -11,7 +12,7 @@ namespace Nikki.Support.Undercover.Parts.BoundParts
 	/// <summary>
 	/// <see cref="ConvexVerticesShape"/> is a unit vertex for <see cref="Collision"/>.
 	/// </summary>
-	public class ConvexVerticesShape : SubPart
+	public class ConvexVerticesShape : CollisionShape
 	{
 		/// <summary>
 		/// X Half-extent value of this <see cref="ConvexVerticesShape"/>.
@@ -62,10 +63,10 @@ namespace Nikki.Support.Undercover.Parts.BoundParts
 		public float CenterW { get; set; }
 
 		/// <summary>
-		/// An unknown float value in this <see cref="ConvexVerticesShape"/>.
+		/// Convex radius of the shape (hkpConvexShape::m_radius): 0.05, the Havok default, for boxes and hulls; the sphere radius for spheres.
 		/// </summary>
 		[AccessModifiable()]
-		public float UnknownFloat { get; set; }
+		public float Radius { get; set; }
 
 		/// <summary>
 		/// Array definition for the rotated vertices in this <see cref="ConvexVerticesShape"/>.
@@ -100,7 +101,6 @@ namespace Nikki.Support.Undercover.Parts.BoundParts
 		/// <summary>
 		/// Number of rotated vertices.
 		/// </summary>
-		[AccessModifiable()]
 		public int NumberOfRotatedVertices
 		{
 			get => this.RotatedVertices.Count;
@@ -110,7 +110,6 @@ namespace Nikki.Support.Undercover.Parts.BoundParts
 		/// <summary>
 		/// Number of rotated vertices.
 		/// </summary>
-		[AccessModifiable()]
 		public int NumberOfPlaneEquations
 		{
 			get => this.PlaneEquations.Count;
@@ -129,6 +128,30 @@ namespace Nikki.Support.Undercover.Parts.BoundParts
 		}
 
 		/// <summary>
+		/// Havok class of this shape.
+		/// </summary>
+		[Browsable(false)]
+		public override CollisionClass ClassID => CollisionClass.hkpConvexVerticesShape;
+
+		/// <summary>
+		/// Size of this shape in the data of its collision, without its arrays.
+		/// </summary>
+		[Browsable(false)]
+		public override int Size => 0x60;
+
+		/// <summary>
+		/// Offset of the rotated vertices in the data of the collision.
+		/// </summary>
+		[Browsable(false)]
+		public int RotatedVerticesOffset { get; set; } = -1;
+
+		/// <summary>
+		/// Offset of the plane equations in the data of the collision.
+		/// </summary>
+		[Browsable(false)]
+		public int PlaneEquationsOffset { get; set; } = -1;
+
+		/// <summary>
 		/// Creates a plain copy of the objects that contains same values.
 		/// </summary>
 		/// <returns>Exact plain copy of the object.</returns>
@@ -145,10 +168,13 @@ namespace Nikki.Support.Undercover.Parts.BoundParts
 				CenterZ = this.CenterZ,
 				CenterW = this.CenterW,
 				NumVertices = this.NumVertices,
-				UnknownFloat = this.UnknownFloat,
+				Radius = this.Radius,
 				NumberOfRotatedVertices = this.NumberOfRotatedVertices,
 				NumberOfPlaneEquations = this.NumberOfPlaneEquations
 			};
+
+			result.arrRotatedVertices = (hkArray)this.arrRotatedVertices.PlainCopy();
+			result.arrPlaneEquations = (hkArray)this.arrPlaneEquations.PlainCopy();
 
 			for (int loop = 0; loop < NumberOfRotatedVertices; ++loop)
 			{
@@ -164,7 +190,7 @@ namespace Nikki.Support.Undercover.Parts.BoundParts
 
 			}
 
-			return result;
+			return this.CopyTemplate(result);
 		}
 
 		/// <summary>
@@ -174,7 +200,7 @@ namespace Nikki.Support.Undercover.Parts.BoundParts
 		public void Read(BinaryReader br)
 		{
 			br.BaseStream.Position += 0x10;
-			this.UnknownFloat = br.ReadSingle();
+			this.Radius = br.ReadSingle();
 			br.BaseStream.Position += 0x0C;
 			this.HalfExtentsX = br.ReadSingle();
 			this.HalfExtentsY = br.ReadSingle();
@@ -221,7 +247,7 @@ namespace Nikki.Support.Undercover.Parts.BoundParts
 			bw.Write(0);
 			bw.Write(0);
 			bw.Write(0);
-			bw.Write(this.UnknownFloat);
+			bw.Write(this.Radius);
 			bw.Write(0);
 			bw.Write(0);
 			bw.Write(0);
@@ -257,6 +283,123 @@ namespace Nikki.Support.Undercover.Parts.BoundParts
 				this.PlaneEquations[loop].Write(bw);
 
 			}
+		}
+
+		/// <summary>
+		/// Reads the shape at <see cref="Offset"/> and its arrays where the fixups of the collision point.
+		/// </summary>
+		/// <param name="br"><see cref="BinaryReader"/> over the data of the collision.</param>
+		public void ReadAt(BinaryReader br)
+		{
+			br.BaseStream.Position = this.Offset + 0x10;
+			this.Radius = br.ReadSingle();
+			br.BaseStream.Position = this.Offset + 0x20;
+			this.HalfExtentsX = br.ReadSingle();
+			this.HalfExtentsY = br.ReadSingle();
+			this.HalfExtentsZ = br.ReadSingle();
+			this.HalfExtentsW = br.ReadSingle();
+			this.CenterX = br.ReadSingle();
+			this.CenterY = br.ReadSingle();
+			this.CenterZ = br.ReadSingle();
+			this.CenterW = br.ReadSingle();
+			this.arrRotatedVertices.Read(br);
+			this.NumVertices = br.ReadInt32();
+			this.arrPlaneEquations.Read(br);
+
+			this.RotatedVertices.Clear();
+			this.PlaneEquations.Clear();
+
+			if (this.RotatedVerticesOffset >= 0)
+			{
+				br.BaseStream.Position = this.RotatedVerticesOffset;
+				this.NumberOfRotatedVertices = this.arrRotatedVertices.Size;
+				for (int loop = 0; loop < this.NumberOfRotatedVertices; ++loop) this.RotatedVertices[loop].Read(br);
+			}
+
+			if (this.PlaneEquationsOffset >= 0)
+			{
+				br.BaseStream.Position = this.PlaneEquationsOffset;
+				this.NumberOfPlaneEquations = this.arrPlaneEquations.Size;
+				for (int loop = 0; loop < this.NumberOfPlaneEquations; ++loop) this.PlaneEquations[loop].Read(br);
+			}
+		}
+
+		/// <summary>
+		/// Writes the values of this shape and its arrays over their bytes, keeping the bytes it does not edit.
+		/// </summary>
+		/// <param name="bw"><see cref="BinaryWriter"/> over the data of the collision.</param>
+		public void Patch(BinaryWriter bw)
+		{
+			bw.BaseStream.Position = this.Offset + 0x10;
+			bw.Write(this.Radius);
+			bw.BaseStream.Position = this.Offset + 0x20;
+			bw.Write(this.HalfExtentsX);
+			bw.Write(this.HalfExtentsY);
+			bw.Write(this.HalfExtentsZ);
+			bw.Write(this.HalfExtentsW);
+			bw.Write(this.CenterX);
+			bw.Write(this.CenterY);
+			bw.Write(this.CenterZ);
+			bw.Write(this.CenterW);
+			bw.BaseStream.Position = this.Offset + 0x4C;
+			bw.Write(this.NumVertices);
+
+			if (this.RotatedVerticesOffset >= 0)
+			{
+				bw.BaseStream.Position = this.RotatedVerticesOffset;
+				for (int loop = 0; loop < this.NumberOfRotatedVertices; ++loop) this.RotatedVertices[loop].Write(bw);
+			}
+
+			if (this.PlaneEquationsOffset >= 0)
+			{
+				bw.BaseStream.Position = this.PlaneEquationsOffset;
+				for (int loop = 0; loop < this.NumberOfPlaneEquations; ++loop) this.PlaneEquations[loop].Write(bw);
+			}
+		}
+
+		/// <summary>
+		/// Writes the values of this shape and its arrays over their bytes.
+		/// </summary>
+		/// <param name="bw"><see cref="BinaryWriter"/> over the data of the collision.</param>
+		internal override void PatchValues(BinaryWriter bw) => this.Patch(bw);
+
+		/// <summary>
+		/// Writes this shape, then its rotated vertices and plane equations, the way a rebuilt collision lays
+		/// them out.
+		/// </summary>
+		/// <param name="bw"><see cref="BinaryWriter"/> to write with.</param>
+		/// <param name="at">Offset in the data of the collision this shape is written at.</param>
+		internal override void Build(BinaryWriter bw, int at)
+		{
+			var vertices = this.Size;
+			var planes = vertices + this.NumberOfRotatedVertices * 0x30;
+			var buffer = this.NewBuffer(planes + this.NumberOfPlaneEquations * 0x10);
+
+			using (var ms = new MemoryStream(buffer))
+			using (var writer = new BinaryWriter(ms))
+			{
+
+				this.Offset = 0;
+				this.RotatedVerticesOffset = this.NumberOfRotatedVertices > 0 ? vertices : -1;
+				this.PlaneEquationsOffset = this.NumberOfPlaneEquations > 0 ? planes : -1;
+				this.Patch(writer);
+
+				// hkArray: data (a fixup), size, capacity and flags
+				writer.BaseStream.Position = 0x40;
+				writer.Write(0);
+				writer.Write(this.NumberOfRotatedVertices);
+				writer.Write((this.NumberOfRotatedVertices & 0xFFFFFF) | (this.arrRotatedVertices.Flags << 24));
+				writer.BaseStream.Position = 0x50;
+				writer.Write(0);
+				writer.Write(this.NumberOfPlaneEquations);
+				writer.Write((this.NumberOfPlaneEquations & 0xFFFFFF) | (this.arrPlaneEquations.Flags << 24));
+
+			}
+
+			bw.Write(buffer);
+			this.Offset = at;
+			if (this.RotatedVerticesOffset >= 0) this.RotatedVerticesOffset += at;
+			if (this.PlaneEquationsOffset >= 0) this.PlaneEquationsOffset += at;
 		}
 
 		/// <summary>

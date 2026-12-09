@@ -200,10 +200,11 @@ namespace Nikki.Support.Shared.Parts.BoundParts
 		public short ChildrenIndex { get; set; }
 
 		/// <summary>
-		/// Vlt hash of attribute name.
+		/// Radius of the bound (fRadius in Most Wanted). Carbon names these 4 bytes fAttributeName, but they are 0 in
+		/// every vanilla bound of Carbon, ProStreet and World.
 		/// </summary>
 		[AccessModifiable()]
-		public string AttributeName { get; set; }
+		public float Radius { get; set; }
 
 		/// <summary>
 		/// Vlt hash of surface name.
@@ -251,9 +252,9 @@ namespace Nikki.Support.Shared.Parts.BoundParts
 			this.PivotY = br.ReadInt16() / 1024.0f;
 			this.PivotZ = br.ReadInt16() / 1024.0f;
 			this.ChildrenIndex = br.ReadInt16();
-			this.AttributeName = br.ReadUInt32().BinString(LookupReturn.EMPTY);
-			this.SurfaceName = br.ReadUInt32().BinString(LookupReturn.EMPTY);
-			this.NameHash = br.ReadUInt32().BinString(LookupReturn.EMPTY);
+			this.Radius = br.ReadSingle();
+			this.SurfaceName = br.ReadUInt32().VltStringAny(LookupReturn.EMPTY);
+			this.NameHash = br.ReadUInt32().VltStringAny(LookupReturn.EMPTY);
 			br.BaseStream.Position += 4;
 		}
 
@@ -280,9 +281,9 @@ namespace Nikki.Support.Shared.Parts.BoundParts
 			bw.Write((short)(this.PivotY * 1024.0f));
 			bw.Write((short)(this.PivotZ * 1024.0f));
 			bw.Write(this.ChildrenIndex);
-			bw.Write(this.AttributeName.BinHash());
-			bw.Write(this.SurfaceName.BinHash());
-			bw.Write(this.NameHash.BinHash());
+			bw.Write(this.Radius);
+			bw.Write(this.SurfaceName.VltHash());
+			bw.Write(this.NameHash.VltHash());
 			bw.Write((int)0);
 		}
 

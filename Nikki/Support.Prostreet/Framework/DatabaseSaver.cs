@@ -67,19 +67,21 @@ namespace Nikki.Support.Prostreet.Framework
 		private void AssembleUnique(BinaryWriter bw)
 		{
 
-			this._db.STRBlocks.Assemble(bw, this._options.Watermark);
-			this._db.Materials.Assemble(bw, this._options.Watermark);
-			this._db.TPKBlocks.Assemble(bw, this._options.Watermark);
-			this._db.CarTypeInfos.Assemble(bw, this._options.Watermark);
-			this._db.SlotTypes.Assemble(bw, this._options.Watermark);
-			this._db.DBModelParts.Assemble(bw, this._options.Watermark);
-			this._db.Tracks.Assemble(bw, this._options.Watermark);
-			this._db.SunInfos.Assemble(bw, this._options.Watermark);
-			this._db.Collisions.Assemble(bw, this._options.Watermark);
-			this._db.FNGroups.Assemble(bw, this._options.Watermark);
-			this._db.VectorVinyls.Assemble(bw, this._options.Watermark);
-            this._db.SkinRegions.Assemble(bw, this._options.Watermark);
-            this._db.VinylMetaData.Assemble(bw, this._options.Watermark);
+			this._db.STRBlocks.Assemble(bw);
+			this._db.Materials.Assemble(bw);
+			this._db.TPKBlocks.Assemble(bw);
+			this._db.EventSequence.Assemble(bw);
+			this._db.CarTypeInfos.Assemble(bw);
+			this._db.SlotTypes.Assemble(bw);
+			this._db.DBModelParts.Assemble(bw);
+			this._db.Tracks.Assemble(bw);
+			this._db.SunInfos.Assemble(bw);
+			this._db.AnimDirectories.Assemble(bw);
+			this._db.Collisions.Assemble(bw);
+			this._db.FNGroups.Assemble(bw);
+			this._db.VectorVinyls.Assemble(bw);
+            this._db.SkinRegions.Assemble(bw);
+            this._db.VinylMetaData.Assemble(bw);
         }
 
 		private void WriteFromStream()
@@ -120,19 +122,21 @@ namespace Nikki.Support.Prostreet.Framework
 
 		private void Assemble(BinaryWriter bw, BinaryReader br)
 		{
-			this._db.STRBlocks.Assemble(bw, this._options.Watermark);
-			this._db.Materials.Assemble(bw, this._options.Watermark);
-			this._db.TPKBlocks.Assemble(bw, this._options.Watermark);
-			this._db.CarTypeInfos.Assemble(bw, this._options.Watermark);
-			this._db.SlotTypes.Assemble(bw, this._options.Watermark);
-			this._db.DBModelParts.Assemble(bw, this._options.Watermark);
-			this._db.Tracks.Assemble(bw, this._options.Watermark);
-			this._db.SunInfos.Assemble(bw, this._options.Watermark);
-			this._db.Collisions.Assemble(bw, this._options.Watermark);
-			this._db.FNGroups.Assemble(bw, this._options.Watermark);
-			this._db.VectorVinyls.Assemble(bw, this._options.Watermark);
-            this._db.SkinRegions.Assemble(bw, this._options.Watermark);
-            this._db.VinylMetaData.Assemble(bw, this._options.Watermark);
+			this._db.STRBlocks.Assemble(bw);
+			this._db.Materials.Assemble(bw);
+			this._db.TPKBlocks.Assemble(bw);
+			this._db.EventSequence.Assemble(bw);
+			this._db.CarTypeInfos.Assemble(bw);
+			this._db.SlotTypes.Assemble(bw);
+			this._db.DBModelParts.Assemble(bw);
+			this._db.Tracks.Assemble(bw);
+			this._db.SunInfos.Assemble(bw);
+			this._db.AnimDirectories.Assemble(bw);
+			this._db.Collisions.Assemble(bw);
+			this._db.FNGroups.Assemble(bw);
+			this._db.VectorVinyls.Assemble(bw);
+            this._db.SkinRegions.Assemble(bw);
+            this._db.VinylMetaData.Assemble(bw);
             this.WriteBlockOffsets(bw, br);
 		}
 
@@ -158,11 +162,14 @@ namespace Nikki.Support.Prostreet.Framework
 				switch (id)
 				{
 					case BinBlockID.Padding:
+						// the EventSequence writer puts an empty padding chunk in front of its chunk: it is written again with it
+						if (size == 0 && next == BinBlockID.EventSequence) break;
 						if (next != BinBlockID.Nikki) goto default;
 						else goto case BinBlockID.Nikki;
 
 					case BinBlockID.Nikki:
 					case BinBlockID.Tracks:
+					case BinBlockID.AnimDirectory:
 					case BinBlockID.SunInfos:
 					case BinBlockID.FEngFiles:
 					case BinBlockID.Materials:
@@ -179,11 +186,12 @@ namespace Nikki.Support.Prostreet.Framework
 					case BinBlockID.CarInfoAnimHookup:
                     case BinBlockID.SkinRegionDB:
                     case BinBlockID.VinylMetaData:
+                    case BinBlockID.EventSequence:
                         br.BaseStream.Position += size;
 						break;
 
 					default:
-						bw.GenerateAlignment(this._options.Watermark, off, id);
+						bw.GenerateAlignment(off, id);
 						bw.WriteEnum(id);
 						bw.Write(size);
 						bw.Write(br.ReadBytes(size));

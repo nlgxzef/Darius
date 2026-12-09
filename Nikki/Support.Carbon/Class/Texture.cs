@@ -46,9 +46,6 @@ namespace Nikki.Support.Carbon.Class
         private byte _used_flag = 0;
         
         [MemoryCastable()]
-        private byte _padding = 0;
-                
-        [MemoryCastable()]
         private int _unknown1 = 0;
         
         [MemoryCastable()]
@@ -159,7 +156,7 @@ namespace Nikki.Support.Carbon.Class
             this._collection_name = CName;
             this._binkey = CName.BinHash();
             this.PaletteOffset = -1;
-            this._padding = 0;
+            this.ScrollTimestep = 0;
         }
         
         /// <summary>
@@ -174,7 +171,7 @@ namespace Nikki.Support.Carbon.Class
             this._collection_name = CName;
             this._binkey = CName.BinHash();
             this.PaletteOffset = -1;
-            this._padding = 0;
+            this.ScrollTimestep = 0;
             this.Initialize(filename);
         }
 
@@ -229,8 +226,6 @@ namespace Nikki.Support.Carbon.Class
             bw.WriteEnum(this.AlphaUsageType);
             bw.WriteEnum(this.AlphaBlendType);
             bw.Write(this.Flags);
-            bw.WriteEnum(this.MipmapBiasType);
-            bw.Write(this._padding);
             bw.Write(this.ScrollTimestep);
             bw.Write(this.ScrollSpeedS);
             bw.Write(this.ScrollSpeedT);
@@ -238,6 +233,7 @@ namespace Nikki.Support.Carbon.Class
             bw.Write(this.OffsetT);
             bw.Write(this.ScaleS);
             bw.Write(this.ScaleT);
+            bw.Write((short)0); // padding
             bw.Write(this._unknown1);
             bw.Write(this._unknown2);
             bw.Write(this._unknown3);
@@ -286,8 +282,6 @@ namespace Nikki.Support.Carbon.Class
             this.AlphaUsageType = br.ReadEnum<TextureAlphaUsageType>();
             this.AlphaBlendType = br.ReadEnum<TextureAlphaBlendType>();
             this.Flags = br.ReadByte();
-            this.MipmapBiasType = br.ReadEnum<TextureMipmapBiasType>();
-            this._padding = br.ReadByte();
             this.ScrollTimestep = br.ReadInt16();
             this.ScrollSpeedS = br.ReadInt16();
             this.ScrollSpeedT = br.ReadInt16();
@@ -295,6 +289,7 @@ namespace Nikki.Support.Carbon.Class
             this.OffsetT = br.ReadInt16();
             this.ScaleS = br.ReadInt16();
             this.ScaleT = br.ReadInt16();
+            br.BaseStream.Position += 2; // padding
             this._unknown1 = br.ReadInt32();
             this._unknown2 = br.ReadInt32();
             this._unknown3 = br.ReadInt32();
@@ -350,9 +345,9 @@ namespace Nikki.Support.Carbon.Class
             this.ScrollSpeedS = 0;
             this.ScrollSpeedT = 0;
             this.OffsetS = 0;
-            this.OffsetT = 0x100;
+            this.OffsetT = 0;
             this.ScaleS = 0x100;
-            this.ScaleT = 0;
+            this.ScaleT = 0x100;
         }
 
         /// <summary>
@@ -396,6 +391,9 @@ namespace Nikki.Support.Carbon.Class
         {
             var result = new Texture(CName, this.TPK);
             base.MemoryCast(this, result);
+            // A copy under the same name, as in a copied texture pack, keeps the key: names cut short in the file
+            // don't hash to it
+            if (CName == this._collection_name) result._binkey = this._binkey;
             CopyMemory(this, result);
             return result;
         }

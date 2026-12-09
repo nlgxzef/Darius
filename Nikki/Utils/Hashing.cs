@@ -88,13 +88,11 @@ namespace Nikki.Utils
         }
 
         /// <summary>
-        /// Hashes string passed and returns its vault hash. Unlike <see cref="VltHash(string)"/>,
-        /// the literal string "NULL" is hashed as-is instead of returning 0
-        /// (EventSequence data stores real "NULL" vault hashes).
+        /// Hashes string passed and returns its vault hash, without keeping the string among the Vlt keys.
         /// </summary>
         /// <param name="value">String to be hashed.</param>
         /// <returns>Vlt Memory Hash of the string as an unsigned integer.</returns>
-        public static uint VltHashRaw(this string value)
+        internal static uint VltHashUnsaved(string value)
         {
             if (String.IsNullOrWhiteSpace(value)) return 0;
             if (value.TryHexStringToUInt32(out var hex)) return hex;
@@ -170,10 +168,22 @@ namespace Nikki.Utils
                     break;
             }
 
-            var result = Mix32_2(a, b, c);
+            return Mix32_2(a, b, c);
+        }
+
+        /// <summary>
+        /// Hashes string passed and returns its vault hash. Unlike <see cref="VltHash(string)"/>,
+        /// the literal string "NULL" is hashed as-is instead of returning 0
+        /// (EventSequence data stores real "NULL" vault hashes).
+        /// </summary>
+        /// <param name="value">String to be hashed.</param>
+        /// <returns>Vlt Memory Hash of the string as an unsigned integer.</returns>
+        public static uint VltHashRaw(this string value)
+        {
+            var result = VltHashUnsaved(value);
 
             // Put into raider keys
-            Map.VltKeys[result] = value;
+            if (!String.IsNullOrWhiteSpace(value) && !value.TryHexStringToUInt32(out _)) Map.VltKeys[result] = value;
             return result;
         }
 
@@ -344,6 +354,20 @@ namespace Nikki.Utils
                     _ => null
                 })
                 : Map.VltKeys.TryGetValue(key, out var result) ? result : key.FastToHexString(false);
+        }
+
+        /// <summary>
+        /// Tries to resolve Vlt key provided from the Vlt keys, then from the names of the Bin keys lists
+        /// (<see cref="Map.BinKeysByVlt"/>).
+        /// </summary>
+        /// <param name="key">Vlt key to resolve.</param>
+        /// <param name="type"><see cref="LookupReturn"/> type.</param>
+        /// <returns>Resolved Vlt Key.</returns>
+        public static string VltStringAny(this uint key, LookupReturn type)
+        {
+            return key != 0 && !Map.VltKeys.ContainsKey(key) && Map.BinKeysByVlt.TryGetValue(key, out var result)
+                ? result
+                : key.VltString(type);
         }
 
         private static void Mix32_1(ref uint a, ref uint b, ref uint c)

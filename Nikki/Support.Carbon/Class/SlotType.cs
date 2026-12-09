@@ -200,7 +200,7 @@ namespace Nikki.Support.Carbon.Class
         /// <param name="br"><see cref="BinaryReader"/> to read <see cref="SlotType"/> with.</param>
         public override void Disassemble(BinaryReader br)
         {
-            this._collection_name = ((SlotCarbon)(Index++)).ToString();
+            this._collection_name = CarbonBuild.Of(this.Manager?.Database).SlotName((SlotCarbon)(Index++));
 
             uint key = 0;
             const uint empty = 0xFFFFFFFF;
@@ -247,14 +247,22 @@ namespace Nikki.Support.Carbon.Class
         /// Serializes instance into a byte array and stores it in the file provided.
         /// </summary>
         /// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
-        public override void Serialize(BinaryWriter bw)
+        public override void Serialize(BinaryWriter bw) => this.Serialize(bw, CarbonBuild.PC);
+
+        /// <summary>
+        /// Serializes instance for a build into a byte array and stores it in the file provided:
+        /// the slot gets the name the build gives it.
+        /// </summary>
+        /// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
+        /// <param name="build">Build to serialize for.</param>
+        public void Serialize(BinaryWriter bw, CarbonBuild build)
         {
             byte[] array;
             using (var ms = new MemoryStream(0x60))
             using (var writer = new BinaryWriter(ms))
             {
 
-                writer.WriteNullTermUTF8(this._collection_name);
+                writer.WriteNullTermUTF8(build.ToBuildSlotName(this._collection_name));
                 writer.WriteNullTermUTF8(this.SlotStockOverride);
                 writer.WriteNullTermUTF8(this.SlotMainOverride);
                 writer.WriteNullTermUTF8(this.SlotOverrideGroup2);
@@ -290,7 +298,7 @@ namespace Nikki.Support.Carbon.Class
             using var ms = new MemoryStream(array);
             using var reader = new BinaryReader(ms);
 
-            this._collection_name = reader.ReadNullTermUTF8();
+            this._collection_name = CarbonBuild.Of(this.Manager?.Database).ToBuildSlotName(reader.ReadNullTermUTF8());
             this.SlotStockOverride = reader.ReadNullTermUTF8();
             this.SlotMainOverride = reader.ReadNullTermUTF8();
             this.SlotOverrideGroup2 = reader.ReadNullTermUTF8();

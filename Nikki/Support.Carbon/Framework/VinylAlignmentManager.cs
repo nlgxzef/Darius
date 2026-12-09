@@ -67,8 +67,7 @@ namespace Nikki.Support.Carbon.Framework
 		/// Assembles the whole CarAlignmentDB chunk (BCHUNK_VS_ALIGNMENTDB): members, cars, points and vinyls.
 		/// </summary>
 		/// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>
-		/// <param name="mark">Watermark to put in the padding blocks.</param>
-		internal override void Assemble(BinaryWriter bw, string mark)
+		internal override void Assemble(BinaryWriter bw)
 		{
 			var cars = (this.Database as Datamap)?.CarAlignments;
 			var carCount = cars?.Count ?? 0;
@@ -85,7 +84,7 @@ namespace Nikki.Support.Carbon.Framework
 			var pointsSize = carCount * CarAlignment.NumPoints * 8;
 			var vinylsSize = this.Count * VinylAlignment.BaseClassSize;
 
-			bw.GeneratePadding(mark, this.Alignment);
+			bw.GeneratePadding(this.Alignment);
 
 			// BCHUNK_VS_ALIGNMENTDB
 			bw.WriteEnum(BinBlockID.Vinyl_AlignmentDB);

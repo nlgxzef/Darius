@@ -40,13 +40,19 @@ namespace Nikki.Support.Undercover.Parts.SkinParts
         [TypeConverter(typeof(HexConverter))]
         public uint VectorKey => this.VectorName.BinHash();
 
+        /// <summary>
+        /// First index of this livery's vinyl placements (VinylSystem::SkinRegionDatabase::LiveryTableEntry.placementStartIndex).
+        /// </summary>
         [AccessModifiable()]
         [Category("Primary")]
-        public uint Unknown1 { get; set; }
+        public uint PlacementStartIndex { get; set; }
 
+        /// <summary>
+        /// End index of this livery's vinyl placements (LiveryTableEntry.placementEndIndex).
+        /// </summary>
         [AccessModifiable()]
         [Category("Primary")]
-        public uint Unknown2 { get; set; }
+        public uint PlacementEndIndex { get; set; }
 
         public Livery() { }
         public Livery(BinaryReader br)
@@ -54,8 +60,8 @@ namespace Nikki.Support.Undercover.Parts.SkinParts
             this.LiveryName = br.ReadUInt32().BinString(LookupReturn.EMPTY);
             this.SkinName = br.ReadUInt32().BinString(LookupReturn.EMPTY);
             this.VectorName = br.ReadUInt32().BinString(LookupReturn.EMPTY);
-            this.Unknown1 = br.ReadUInt32();
-            this.Unknown2 = br.ReadUInt32();
+            this.PlacementStartIndex = br.ReadUInt32();
+            this.PlacementEndIndex = br.ReadUInt32();
         }
 
 
@@ -66,8 +72,8 @@ namespace Nikki.Support.Undercover.Parts.SkinParts
                 LiveryName = this.LiveryName,
                 SkinName = this.SkinName,
                 VectorName = this.VectorName,
-                Unknown1 = this.Unknown1,
-                Unknown2 = this.Unknown2
+                PlacementStartIndex = this.PlacementStartIndex,
+                PlacementEndIndex = this.PlacementEndIndex
             };
         }
         public SubPart PlainCopy(string toReplace, string replacement)
@@ -77,8 +83,8 @@ namespace Nikki.Support.Undercover.Parts.SkinParts
                 LiveryName = this.LiveryName.Replace(toReplace, replacement),
                 SkinName = this.SkinName.Replace(toReplace, replacement),
                 VectorName = this.VectorName.Replace(toReplace, replacement),
-                Unknown1 = this.Unknown1,
-                Unknown2 = this.Unknown2
+                PlacementStartIndex = this.PlacementStartIndex,
+                PlacementEndIndex = this.PlacementEndIndex
             };
         }
 
@@ -92,8 +98,8 @@ namespace Nikki.Support.Undercover.Parts.SkinParts
             writer.WriteNullTermUTF8(this.LiveryName);
             writer.WriteNullTermUTF8(this.SkinName);
             writer.WriteNullTermUTF8(this.VectorName);
-            writer.Write(this.Unknown1);
-            writer.Write(this.Unknown2);
+            writer.Write(this.PlacementStartIndex);
+            writer.Write(this.PlacementEndIndex);
         }
 
         internal void Read(BinaryReader reader)
@@ -101,8 +107,8 @@ namespace Nikki.Support.Undercover.Parts.SkinParts
             this.LiveryName = reader.ReadNullTermUTF8();
             this.SkinName = reader.ReadNullTermUTF8();
             this.VectorName = reader.ReadNullTermUTF8();
-            this.Unknown1 = reader.ReadUInt32();
-            this.Unknown2 = reader.ReadUInt32();
+            this.PlacementStartIndex = reader.ReadUInt32();
+            this.PlacementEndIndex = reader.ReadUInt32();
         }
     }
 }

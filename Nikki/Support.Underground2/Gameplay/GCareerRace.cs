@@ -31,9 +31,6 @@ namespace Nikki.Support.Underground2.Gameplay
 		[MemoryCastable()]
 		private int _padding2 = 0;
 
-		[MemoryCastable()]
-		private int _padding3 = 0;
-
 		#endregion
 
 		#region Enums
@@ -373,12 +370,22 @@ namespace Nikki.Support.Underground2.Gameplay
 		public byte NumOpponents { get; set; }
 
 		/// <summary>
-		/// Unknown drag value.
+		/// Language label shown as the sender of the engage dialog; empty = the name of the first opponent
+		/// (CareerEventData::GetEngageDialogFrom).
 		/// </summary>
 		[AccessModifiable()]
 		[MemoryCastable()]
 		[Category("Secondary")]
-		public byte UnknownDragValue { get; set; }
+		public string EngageDialogFrom { get; set; } = String.Empty;
+
+		/// <summary>
+		/// Strength of the opponents (0-3, 3 = default); the game turns it into the AI difficulty modifier of the race
+		/// (SetAIDifficultyModifierBasedOnOpponentStrength).
+		/// </summary>
+		[AccessModifiable()]
+		[MemoryCastable()]
+		[Category("Secondary")]
+		public byte OpponentStrength { get; set; }
 
 		/// <summary>
 		/// Number of track stages in this <see cref="GCareerRace"/>.
@@ -600,8 +607,8 @@ namespace Nikki.Support.Underground2.Gameplay
 
 				case UnlockCondition.ReqVarRacesWon:
 					bw.Write((byte)0);
-					bw.Write(this.ReqRegRacesWon);
 					bw.Write(this.ReqSponRacesWon);
+					bw.Write(this.ReqRegRacesWon);
 					bw.Write(this.ReqURLRacesWon);
 					break;
 
@@ -658,11 +665,11 @@ namespace Nikki.Support.Underground2.Gameplay
 
 			bw.BaseStream.Position = position;
 			bw.Write(this.NumOpponents);
-			bw.Write(this.UnknownDragValue);
+			bw.Write(this.OpponentStrength);
 			bw.Write(this.NumStages);
 			bw.WriteEnum(this.IsHiddenEvent);
 			bw.Write(this._padding2);
-			bw.Write(this._padding3);
+			bw.Write(this.EngageDialogFrom.BinHash());
 		}
 
 		/// <summary>
@@ -717,8 +724,8 @@ namespace Nikki.Support.Underground2.Gameplay
 
 				case UnlockCondition.ReqVarRacesWon:
 					++br.BaseStream.Position;
-					this.ReqRegRacesWon = br.ReadByte();
 					this.ReqSponRacesWon = br.ReadByte();
+					this.ReqRegRacesWon = br.ReadByte();
 					this.ReqURLRacesWon = br.ReadByte();
 					break;
 
@@ -760,11 +767,11 @@ namespace Nikki.Support.Underground2.Gameplay
 			// Stage Values
 			br.BaseStream.Position += 0x3C;
 			this.NumOpponents = br.ReadByte();
-			this.UnknownDragValue = br.ReadByte();
+			this.OpponentStrength = br.ReadByte();
 			this.NumStages = br.ReadByte();
 			this.IsHiddenEvent = br.ReadEnum<eBoolean>();
 			this._padding2 = br.ReadInt32();
-			this._padding3 = br.ReadInt32();
+			this.EngageDialogFrom = br.ReadUInt32().BinString(LookupReturn.EMPTY);
 			var final = br.BaseStream.Position;
 			br.BaseStream.Position -= 0x48;
 
@@ -896,11 +903,11 @@ namespace Nikki.Support.Underground2.Gameplay
 			this.OPPONENT5.Serialize(bw);
 
 			bw.Write(this.NumOpponents);
-			bw.Write(this.UnknownDragValue);
+			bw.Write(this.OpponentStrength);
 			bw.Write(this.NumStages);
 			bw.WriteEnum(this.IsHiddenEvent);
 			bw.Write(this._padding2);
-			bw.Write(this._padding3);
+			bw.Write(this.EngageDialogFrom.BinHash());
 		}
 
 		/// <summary>
@@ -948,11 +955,11 @@ namespace Nikki.Support.Underground2.Gameplay
 			this.OPPONENT5.Deserialize(br);
 
 			this.NumOpponents = br.ReadByte();
-			this.UnknownDragValue = br.ReadByte();
+			this.OpponentStrength = br.ReadByte();
 			this.NumStages = br.ReadByte();
 			this.IsHiddenEvent = br.ReadEnum<eBoolean>();
 			this._padding2 = br.ReadInt32();
-			this._padding3 = br.ReadInt32();
+			this.EngageDialogFrom = br.ReadUInt32().BinString(LookupReturn.EMPTY);
 		}
 
 		#endregion
