@@ -34,6 +34,7 @@ namespace Nikki.Support.Prostreet
 			this.Managers.Add(new CarTypeInfoManager(this));
 			this.Managers.Add(new CollisionManager(this));
 			this.Managers.Add(new DBModelPartManager(this));
+			this.AddExperimental(new FEngFontManager(this), BinBlockID.FEngFont);
 			this.Managers.Add(new FNGroupManager(this));
 			this.Managers.Add(new MaterialManager(this));
 			this.Managers.Add(new SlotOverrideManager(this));
@@ -47,6 +48,10 @@ namespace Nikki.Support.Prostreet
             this.Managers.Add(new SkinRegionManager(this));
             this.Managers.Add(new VinylMetaDataManager(this));
             this.Managers.Add(new EventSequenceManager(this));
+            this.AddExperimental(new VolumeMapManager(this), BinBlockID.DDSTexture);
+            this.AddExperimental(new PcaWeightsManager(this), BinBlockID.PCAWeights);
+            this.AddExperimental(new QuickSplineManager(this), BinBlockID.QuickSpline);
+            this.AddExperimental(new SolidBlockManager(this), BinBlockID.GeometryPack);
         }
 
 		/// <summary>
@@ -82,6 +87,18 @@ namespace Nikki.Support.Prostreet
 			{
 				var manager = this.GetManager(typeof(DBModelPartManager));
 				return manager == null ? null : manager as DBModelPartManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="FEngFont"/> (fonts).
+		/// </summary>
+		public FEngFontManager FEngFonts
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(FEngFontManager));
+				return manager == null ? null : manager as FEngFontManager;
 			}
 		}
 
@@ -205,6 +222,18 @@ namespace Nikki.Support.Prostreet
 			}
         }
 
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="SolidBlock"/> (solid lists, read only).
+		/// </summary>
+		public SolidBlockManager SolidBlocks
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(SolidBlockManager));
+				return manager == null ? null : manager as SolidBlockManager;
+			}
+		}
+
         public SkinRegionManager SkinRegions {
             get {
                 var manager = this.GetManager(typeof(SkinRegionManager));
@@ -226,11 +255,48 @@ namespace Nikki.Support.Prostreet
         }
 
         /// <summary>
+        /// <see cref="Manager{T}"/> that manages <see cref="VolumeMap"/> (the volume texture VOLUMEMAP_TEXTURE).
+        /// </summary>
+        public VolumeMapManager VolumeMaps
+        {
+            get
+            {
+                var manager = this.GetManager(typeof(VolumeMapManager));
+                return manager == null ? null : manager as VolumeMapManager;
+            }
+        }
+
+        /// <summary>
+        /// <see cref="Manager{T}"/> that manages <see cref="Class.PcaWeights"/> (weights of textures animated by principal components).
+        /// </summary>
+        public PcaWeightsManager PcaWeights
+        {
+        	get
+        	{
+        		var manager = this.GetManager(typeof(PcaWeightsManager));
+        		return manager == null ? null : manager as PcaWeightsManager;
+        	}
+        }
+
+        /// <summary>
+        /// <see cref="Manager{T}"/> that manages <see cref="QuickSpline"/> (splines the garage's light streaks follow).
+        /// </summary>
+        public QuickSplineManager QuickSplines
+        {
+        	get
+        	{
+        		var manager = this.GetManager(typeof(QuickSplineManager));
+        		return manager == null ? null : manager as QuickSplineManager;
+        	}
+        }
+
+        /// <summary>
         /// Loads all data in the database using options passed.
         /// </summary>
         /// <param name="options"><see cref="Options"/> that are used to load data.</param>
         public override void Load(Options options)
 		{
+			this.ReadFormat(options);
 			using var loader = new DatabaseLoader(options, this);
 			loader.Invoke();
 		}
@@ -242,7 +308,7 @@ namespace Nikki.Support.Prostreet
 		public override string Save(Options options)
 		{
 			using var saver = new DatabaseSaver(options, this);
-			return saver.Invoke();
+			return this.WriteFormat(options, saver.Invoke());
 		}
 
 		/// <summary>

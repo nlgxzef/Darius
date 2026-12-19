@@ -25,6 +25,7 @@ namespace Nikki.Support.Undercover.Framework
 		private Block cartypeinfos;
 		private Block collisions;
 		private Block dbmodelparts;
+		private Block fengfonts;
 		private Block fngroups;
 		private Block materials;
 		private Block slottypes;
@@ -37,6 +38,9 @@ namespace Nikki.Support.Undercover.Framework
 		private Block skinregiondb;
 		private Block vinylmetadata;
 		private Block eventsequence;
+		private Block volumemaps;
+		private Block pcaweights;
+		private Block solidblocks;
 
 		public DatabaseLoader(Options options, Datamap db)
 		{
@@ -50,6 +54,7 @@ namespace Nikki.Support.Undercover.Framework
 			this.dbmodelparts = new Block(BinBlockID.DBCarParts);
 			this.suninfos = new Block(BinBlockID.SunInfos);
 			this.tracks = new Block(BinBlockID.Tracks);
+			this.fengfonts = new Block(BinBlockID.FEngFont);
 			this.fngroups = new Block(BinBlockID.FEngFiles);
 			this.histograms = new Block(BinBlockID.LangFont);
 			this.strblocks = new Block(BinBlockID.STRBlocks);
@@ -59,6 +64,9 @@ namespace Nikki.Support.Undercover.Framework
 			this.skinregiondb = new Block(BinBlockID.SkinRegionDB);
 			this.vinylmetadata = new Block(BinBlockID.VinylMetaData);
 			this.eventsequence = new Block(BinBlockID.EventSequence);
+			this.volumemaps = new Block(BinBlockID.DDSTexture);
+			this.pcaweights = new Block(BinBlockID.PCAWeights);
+			this.solidblocks = new Block(BinBlockID.GeometryPack);
 		}
 
 		public void Invoke()
@@ -127,6 +135,7 @@ namespace Nikki.Support.Undercover.Framework
 			this._db.SunInfos.Disassemble(br, this.suninfos);
 			this._db.Tracks.Disassemble(br, this.tracks);
 			this._db.Collisions.Disassemble(br, this.collisions);
+			this._db.FEngFonts?.Disassemble(br, this.fengfonts);
 			this._db.FNGroups.Disassemble(br, this.fngroups);
 			this._db.SlotTypes.Disassemble(br, this.slottypes);
 			this._db.SlotOverrides.Disassemble(br, this.slottypes);
@@ -134,6 +143,9 @@ namespace Nikki.Support.Undercover.Framework
 			this._db.SkinRegions.Disassemble(br, this.skinregiondb);
 			this._db.VinylMetaData.Disassemble(br, this.vinylmetadata);
 			this._db.EventSequence.Disassemble(br, this.eventsequence);
+			this._db.VolumeMaps?.Disassemble(br, this.volumemaps);
+			this._db.PcaWeights?.Disassemble(br, this.pcaweights);
+			this._db.SolidBlocks?.Disassemble(br, this.solidblocks);
 			this.ProcessCarAnimations(br);
 		}
 
@@ -169,7 +181,7 @@ namespace Nikki.Support.Undercover.Framework
 				}
 				#endif
 
-				switch (id)
+				switch (this._db.IsUnhandled(id) ? Nikki.Reflection.Abstract.FileBase.UnhandledChunk : id) // chunks of experimental managers left out are kept as they are
 				{
 					case BinBlockID.Materials:
 						this.materials.Offsets.Add(off);
@@ -208,6 +220,10 @@ namespace Nikki.Support.Undercover.Framework
 						this.strblocks.Offsets.Add(off);
 						goto default;
 
+					case BinBlockID.FEngFont:
+						this.fengfonts.Offsets.Add(off);
+						goto default;
+
 					case BinBlockID.FEngFiles:
 					case BinBlockID.FNGCompress:
 						this.fngroups.Offsets.Add(off);
@@ -233,8 +249,20 @@ namespace Nikki.Support.Undercover.Framework
 						this.vinylmetadata.Offsets.Add(off);
 						goto default;
 
+					case BinBlockID.DDSTexture:
+						this.volumemaps.Offsets.Add(off);
+						goto default;
+
+					case BinBlockID.PCAWeights:
+						this.pcaweights.Offsets.Add(off);
+						goto default;
+
 					case BinBlockID.EventSequence:
 						this.eventsequence.Offsets.Add(off);
+						goto default;
+
+                    case BinBlockID.GeometryPack:
+						this.solidblocks.Offsets.Add(off);
 						goto default;
 
                     default:

@@ -127,6 +127,33 @@ namespace Nikki.Support.Shared.Class
         public abstract string ManufacturerName { get; set; }
 
         /// <summary>
+        /// Geometry file of the car. A new name of the car gives it a new one.
+        /// </summary>
+        [ReadOnly(true)]
+        [Category("Primary")]
+        [Description("Geometry file of the car. A new name of the car gives it a new one.")]
+        public string GeometryFileName => this.HasReadGeometry && this._geometry_file != null ? this._geometry_file : $"CARS\\{this.CollectionName}\\GEOMETRY.BIN";
+
+        /// <summary>
+        /// Compressed geometry file of the car, for the games that have one.
+        /// </summary>
+        internal string GeometryLZCFileName => this.HasReadGeometry && this._geometry_lzc_file != null ? this._geometry_lzc_file : $"CARS\\{this.CollectionName}\\GEOMETRY.LZC";
+
+        // File names as read from the data, used only while the car keeps the name it was read with
+        private string _geometry_file;
+        private string _geometry_lzc_file;
+        private string _geometry_owner;
+
+        private bool HasReadGeometry => this._geometry_owner != null && this._geometry_owner == this.CollectionName;
+
+        internal void SetReadGeometry(string file, string lzc = null)
+        {
+            this._geometry_owner = this.CollectionName;
+            this._geometry_file = file;
+            this._geometry_lzc_file = lzc;
+        }
+
+        /// <summary>
         /// Represents index of the <see cref="CarTypeInfo"/> in Global data.
         /// </summary>
         internal int Index { get; set; }

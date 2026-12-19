@@ -39,6 +39,7 @@ namespace Nikki.Support.World
 			this.Managers.Add(new DataTableManager(this));
 			this.Managers.Add(new DBModelPartManager(this));
 			this.Managers.Add(new EventSequenceManager(this));
+			this.AddExperimental(new VolumeMapManager(this), BinBlockID.DDSTexture);
 			this.Managers.Add(new MaterialManager(this));
 			this.Managers.Add(new PresetRideManager(this));
 			this.Managers.Add(new PresetSkinManager(this));
@@ -49,6 +50,7 @@ namespace Nikki.Support.World
 			this.Managers.Add(new TPKBlockManager(this));
 			this.Managers.Add(new TrackManager(this));
 			this.Managers.Add(new VinylManager(this));
+			this.AddExperimental(new SolidBlockManager(this), BinBlockID.GeometryPack);
 		}
 
 		/// <summary>
@@ -213,6 +215,18 @@ namespace Nikki.Support.World
 		}
 
 		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="VolumeMap"/> (the volume texture VOLUMEMAP_TEXTURE).
+		/// </summary>
+		public VolumeMapManager VolumeMaps
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(VolumeMapManager));
+				return manager == null ? null : manager as VolumeMapManager;
+			}
+		}
+
+		/// <summary>
 		/// <see cref="Manager{T}"/> that manages <see cref="Vinyl"/>.
 		/// </summary>
 		public VinylManager Vinyls
@@ -237,11 +251,24 @@ namespace Nikki.Support.World
 		}
 
 		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="SolidBlock"/> (solid lists, read only).
+		/// </summary>
+		public SolidBlockManager SolidBlocks
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(SolidBlockManager));
+				return manager == null ? null : manager as SolidBlockManager;
+			}
+		}
+
+		/// <summary>
 		/// Loads all data in the database using options passed.
 		/// </summary>
 		/// <param name="options"><see cref="Options"/> that are used to load data.</param>
 		public override void Load(Options options)
 		{
+			this.ReadFormat(options);
 			using var loader = new DatabaseLoader(options, this);
 			loader.Invoke();
 		}
@@ -253,7 +280,7 @@ namespace Nikki.Support.World
 		public override string Save(Options options)
 		{
 			using var saver = new DatabaseSaver(options, this);
-			return saver.Invoke();
+			return this.WriteFormat(options, saver.Invoke());
 		}
 
 		/// <summary>

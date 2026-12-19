@@ -113,8 +113,15 @@ namespace Nikki.Support.Underground2.Framework
 
 					var collection = new AcidEmitter(br, this);
 
-					try { this.Add(collection); }
-					catch { } // skip if exists
+					// a file can have records of the same name; the later one is shown with a number after it
+					if (this.Find(collection.CollectionName) != null)
+					{
+						int number = 1;
+						while (this.Find($"{collection.CollectionName}_{number}") != null) ++number;
+						collection.ShowAs($"{collection.CollectionName}_{number}");
+					}
+
+					this.Add(collection);
 
 				}
 

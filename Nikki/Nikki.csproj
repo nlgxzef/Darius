@@ -3,12 +3,12 @@
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
     <Platforms>AnyCPU;x64</Platforms>
-    <Version>2.12.0</Version>
+    <Version>2.13.0.1</Version>
     <Authors>nlgxzef</Authors>
     <Copyright>© 2027 nlgxzef &amp; NFS Unlimiter Community - No rights reserved.</Copyright>
     <Description>Library to read and write Binary (BIN) data. Includes support for BlackBox NFS games. Based on Nikki by MaxHwoy.</Description>
-    <AssemblyVersion>2.12.0.0</AssemblyVersion>
-    <FileVersion>2.12.0.0</FileVersion>
+    <AssemblyVersion>2.13.0.1</AssemblyVersion>
+    <FileVersion>2.13.0.1</FileVersion>
     <Product>Darius</Product>
   </PropertyGroup>
 
@@ -29,6 +29,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\CoreExtensions\CoreExtensions\CoreExtensions.csproj" />
     <ProjectReference Include="..\..\Footman\Footman\Footman.csproj" />
+    <ProjectReference Include="..\..\ILWrapper\ILWrapper\ILWrapper.csproj" />
   </ItemGroup>
 
   <ItemGroup>

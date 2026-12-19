@@ -95,6 +95,14 @@ namespace Nikki.Support.Underground1.Class
         public override uint VltKey => this._collection_name.VltHash();
 
         /// <summary>
+        /// Type of the car: its place in the list, from 0. It is set when saving.
+        /// </summary>
+        [ReadOnly(true)]
+        [Category("Primary")]
+        [Description("Type of the car: its place in the list, from 0. It is set when saving.")]
+        public int Type => this.Manager == null ? -1 : this.Manager.IndexOf(this);
+
+        /// <summary>
         /// Manufacturer name of the <see cref="CarTypeInfo"/>.
         /// </summary>
         [AccessModifiable()]
@@ -931,8 +939,8 @@ namespace Nikki.Support.Underground1.Class
             // Names
             bw.WriteNullTermUTF8(this._collection_name, 0x20);
             bw.WriteNullTermUTF8(this._collection_name, 0x20);
-            bw.WriteNullTermUTF8(Path.Combine("CARS", this.CollectionName, "GEOMETRY.BIN"), 0x20);
-            bw.WriteNullTermUTF8(Path.Combine("CARS", this.CollectionName, "GEOMETRY.LZC"), 0x20);
+            bw.WriteNullTermUTF8(this.GeometryFileName, 0x20);
+            bw.WriteNullTermUTF8(this.GeometryLZCFileName, 0x20);
             bw.WriteBytes(0, 0x40);
             bw.WriteNullTermUTF8(this.ManufacturerName, 0x10);
 
@@ -1094,7 +1102,9 @@ namespace Nikki.Support.Underground1.Class
         {
             // Names
             this._collection_name = br.ReadNullTermUTF8(0x20);
-            br.BaseStream.Position += 0xA0;
+            br.BaseStream.Position += 0x20;
+            this.SetReadGeometry(br.ReadNullTermUTF8(0x20), br.ReadNullTermUTF8(0x20));
+            br.BaseStream.Position += 0x40;
             this.ManufacturerName = br.ReadNullTermUTF8(0x10);
 
             // 0x0D0

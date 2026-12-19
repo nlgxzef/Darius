@@ -43,6 +43,8 @@ namespace Nikki.Support.World.Framework
 		private Block histograms;
 		private Block vinyls;
 		private Block eventsequences;
+		private Block volumemaps;
+		private Block solidblocks;
 
 		public DatabaseLoader(Options options, Datamap db)
 		{
@@ -65,6 +67,8 @@ namespace Nikki.Support.World.Framework
 			this.histograms = new Block(BinBlockID.LangFont);
 			this.vinyls = new Block(BinBlockID.VinylSystem);
 			this.eventsequences = new Block(BinBlockID.EventSequence);
+			this.volumemaps = new Block(BinBlockID.DDSTexture);
+			this.solidblocks = new Block(BinBlockID.GeometryPack);
 		}
 
 		public void Invoke()
@@ -163,6 +167,8 @@ namespace Nikki.Support.World.Framework
 			this._db.STRBlocks.Disassemble(br, this.strblocks);
 			this._db.Vinyls.Disassemble(br, this.vinyls);
 			this._db.EventSequence.Disassemble(br, this.eventsequences);
+			this._db.VolumeMaps?.Disassemble(br, this.volumemaps);
+			this._db.SolidBlocks?.Disassemble(br, this.solidblocks);
 		}
 
 		private void ReadBlockOffsets(BinaryReader br)
@@ -197,7 +203,7 @@ namespace Nikki.Support.World.Framework
 				}
 				#endif
 
-				switch (id)
+				switch (this._db.IsUnhandled(id) ? Nikki.Reflection.Abstract.FileBase.UnhandledChunk : id) // chunks of experimental managers left out are kept as they are
 				{
 					case BinBlockID.CarTypeInfos:
 						this.cartypeinfos.Offsets.Add(off);
@@ -255,6 +261,10 @@ namespace Nikki.Support.World.Framework
 						this.vinyls.Offsets.Add(off);
 						goto default;
 
+					case BinBlockID.DDSTexture:
+						this.volumemaps.Offsets.Add(off);
+						goto default;
+
 					case BinBlockID.EventSequence:
 						this.eventsequences.Offsets.Add(off);
 						goto default;
@@ -262,6 +272,10 @@ namespace Nikki.Support.World.Framework
 					case BinBlockID.TPKBlocks:
 					case BinBlockID.EmitterTexturePage:
 						this.tpkblocks.Offsets.Add(off);
+						goto default;
+
+					case BinBlockID.GeometryPack:
+						this.solidblocks.Offsets.Add(off);
 						goto default;
 
 					default:

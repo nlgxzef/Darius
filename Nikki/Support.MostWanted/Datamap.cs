@@ -34,6 +34,9 @@ namespace Nikki.Support.MostWanted
 			this.Managers.Add(new CarTypeInfoManager(this));
 			this.Managers.Add(new CollisionManager(this));
 			this.Managers.Add(new DBModelPartManager(this));
+			this.AddExperimental(new FEngFontManager(this), BinBlockID.FEngFont);
+			this.AddExperimental(new IceShakeManager(this), BinBlockID.ICECameras);
+			this.AddExperimental(new SoundStichManager(this), BinBlockID.SoundStichs);
 			this.Managers.Add(new FNGroupManager(this));
 			this.Managers.Add(new MaterialManager(this));
 			this.Managers.Add(new PresetRideManager(this));
@@ -42,8 +45,11 @@ namespace Nikki.Support.MostWanted
 			this.Managers.Add(new STRBlockManager(this));
 			this.Managers.Add(new SunInfoManager(this));
 			this.Managers.Add(new AnimDirectoryManager(this));
+			this.AddExperimental(new IceSceneManager(this), BinBlockID.IceCameraPart0, BinBlockID.IceCameraPart1, BinBlockID.IceCameraPart2, BinBlockID.IceCameraPart3);
 			this.Managers.Add(new TPKBlockManager(this));
 			this.Managers.Add(new TrackManager(this));
+			this.AddExperimental(new SolidBlockManager(this), BinBlockID.GeometryPack);
+			this.AddExperimental(new EmitterLibraryManager(this));
 		}
 
 		/// <summary>
@@ -79,6 +85,42 @@ namespace Nikki.Support.MostWanted
 			{
 				var manager = this.GetManager(typeof(DBModelPartManager));
 				return manager == null ? null : manager as DBModelPartManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="FEngFont"/> (fonts).
+		/// </summary>
+		public FEngFontManager FEngFonts
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(FEngFontManager));
+				return manager == null ? null : manager as FEngFontManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="Class.IceShake"/> (camera shake tracks of ICE cameras).
+		/// </summary>
+		public IceShakeManager IceShakes
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(IceShakeManager));
+				return manager == null ? null : manager as IceShakeManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="Class.SoundStich"/> (sounds made of samples of the sound banks).
+		/// </summary>
+		public SoundStichManager SoundStichs
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(SoundStichManager));
+				return manager == null ? null : manager as SoundStichManager;
 			}
 		}
 
@@ -155,6 +197,18 @@ namespace Nikki.Support.MostWanted
 		}
 
 		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="IceScene"/>.
+		/// </summary>
+		public IceSceneManager IceScenes
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(IceSceneManager));
+				return manager == null ? null : manager as IceSceneManager;
+			}
+		}
+
+		/// <summary>
 		/// <see cref="Manager{T}"/> that manages <see cref="AnimDirectory"/>.
 		/// </summary>
 		public AnimDirectoryManager AnimDirectories
@@ -203,11 +257,36 @@ namespace Nikki.Support.MostWanted
 		}
 
 		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="SolidBlock"/> (solid lists, read only).
+		/// </summary>
+		public SolidBlockManager SolidBlocks
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(SolidBlockManager));
+				return manager == null ? null : manager as SolidBlockManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="EmitterLibrary"/>.
+		/// </summary>
+		public EmitterLibraryManager EmitterLibraries
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(EmitterLibraryManager));
+				return manager == null ? null : manager as EmitterLibraryManager;
+			}
+		}
+
+		/// <summary>
 		/// Loads all data in the database using options passed.
 		/// </summary>
 		/// <param name="options"><see cref="Options"/> that are used to load data.</param>
 		public override void Load(Options options)
 		{
+			this.ReadFormat(options);
 			using var loader = new DatabaseLoader(options, this);
 			loader.Invoke();
 		}
@@ -219,7 +298,7 @@ namespace Nikki.Support.MostWanted
 		public override string Save(Options options)
 		{
 			using var saver = new DatabaseSaver(options, this);
-			return saver.Invoke();
+			return this.WriteFormat(options, saver.Invoke());
         }
 
 		/// <summary>

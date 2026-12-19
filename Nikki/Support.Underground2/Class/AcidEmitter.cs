@@ -27,6 +27,21 @@ namespace Nikki.Support.Underground2.Class
         private string _texture_name = String.Empty;
         private string _group_name = String.Empty;
 
+        // Name the file has, while the record is shown under another one because an earlier record has the same name
+        private string _file_name;
+
+        /// <summary>
+        /// Shows the record under another name, while it keeps the name of the file when it is saved.
+        /// </summary>
+        internal void ShowAs(string name)
+        {
+            this._file_name = this._collection_name;
+            this._collection_name = name;
+        }
+
+        // Name written to the file
+        private string SavedName => this._file_name ?? this._collection_name;
+
         /// <summary>
         /// Maximum length of the CollectionName.
         /// </summary>
@@ -81,6 +96,7 @@ namespace Nikki.Support.Underground2.Class
             {
                 this.Manager?.CreationCheck(value);
                 this._collection_name = value;
+                this._file_name = null;
             }
         }
 
@@ -633,7 +649,7 @@ namespace Nikki.Support.Underground2.Class
         {
             bw.Write(0);
             bw.Write(0);
-            bw.Write(this._collection_name.BinHash());
+            bw.Write(this.SavedName.BinHash());
             bw.Write(this._texture_name.BinHash());
             bw.Write(this._group_name.BinHash());
             bw.Write(0);
@@ -688,7 +704,7 @@ namespace Nikki.Support.Underground2.Class
             bw.Write(this.RelativeAngleW);
             this.ColorBasis.Write(bw);
             this.ExtraBasis.Write(bw);
-            bw.WriteNullTermUTF8(this._collection_name, 0x40);
+            bw.WriteNullTermUTF8(this.SavedName, 0x40);
             bw.WriteNullTermUTF8(this.TextureName, 0x30);
             bw.WriteNullTermUTF8(this.GroupName, 0x30);
         }

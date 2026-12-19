@@ -36,6 +36,8 @@ namespace Nikki.Support.Underground2
 			this.Managers.Add(new CarTypeInfoManager(this));
 			this.Managers.Add(new ClassAccelerationCurveManager(this));
 			this.Managers.Add(new DBModelPartManager(this));
+			this.AddExperimental(new FEngFontManager(this), BinBlockID.FEngFont);
+			this.AddExperimental(new SoundStichManager(this), BinBlockID.SoundStichs);
 			this.Managers.Add(new FNGroupManager(this));
 			this.Managers.Add(new GCareerManager(this));
 			this.Managers.Add(new MaterialManager(this));
@@ -47,8 +49,17 @@ namespace Nikki.Support.Underground2
 			this.Managers.Add(new STRBlockManager(this));
 			this.Managers.Add(new SunInfoManager(this));
 			this.Managers.Add(new AnimDirectoryManager(this));
+			this.AddExperimental(new IceSceneManager(this), BinBlockID.IceCameraPart0, BinBlockID.IceCameraPart1, BinBlockID.IceCameraPart2);
 			this.Managers.Add(new TPKBlockManager(this));
 			this.Managers.Add(new TrackManager(this));
+			this.AddExperimental(new SolidBlockManager(this), BinBlockID.GeometryPack);
+			this.AddExperimental(new CollisionVolumeManager(this), BinBlockID.CollisionVolumes);
+			this.AddExperimental(new MagazineManager(this));
+			this.AddExperimental(new StyleMomentManager(this));
+			this.AddExperimental(new DifficultyInfoManager(this));
+			this.AddExperimental(new ShowcaseMagazineManager(this));
+			this.AddExperimental(new ShaperLightRigManager(this));
+			this.AddExperimental(new MovieManager(this));
 		}
 
 		/// <summary>
@@ -132,6 +143,30 @@ namespace Nikki.Support.Underground2
 			{
 				var manager = this.GetManager(typeof(DBModelPartManager));
 				return manager == null ? null : manager as DBModelPartManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="FEngFont"/> (fonts).
+		/// </summary>
+		public FEngFontManager FEngFonts
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(FEngFontManager));
+				return manager == null ? null : manager as FEngFontManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="Class.SoundStich"/> (sounds made of samples of the sound banks).
+		/// </summary>
+		public SoundStichManager SoundStichs
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(SoundStichManager));
+				return manager == null ? null : manager as SoundStichManager;
 			}
 		}
 
@@ -220,6 +255,18 @@ namespace Nikki.Support.Underground2
 		}
 
 		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="IceScene"/>.
+		/// </summary>
+		public IceSceneManager IceScenes
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(IceSceneManager));
+				return manager == null ? null : manager as IceSceneManager;
+			}
+		}
+
+		/// <summary>
 		/// <see cref="Manager{T}"/> that manages <see cref="AnimDirectory"/>.
 		/// </summary>
 		public AnimDirectoryManager AnimDirectories
@@ -268,11 +315,108 @@ namespace Nikki.Support.Underground2
 		}
 
 		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="SolidBlock"/> (solid lists, read only).
+		/// </summary>
+		public SolidBlockManager SolidBlocks
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(SolidBlockManager));
+				return manager == null ? null : manager as SolidBlockManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="CollisionVolume"/> (collision volumes, CV).
+		/// </summary>
+		public CollisionVolumeManager CollisionVolumes
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(CollisionVolumeManager));
+				return manager == null ? null : manager as CollisionVolumeManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="MagazineDatabase"/> (magazine covers).
+		/// </summary>
+		public MagazineManager Magazines
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(MagazineManager));
+				return manager == null ? null : manager as MagazineManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="StyleMoment"/> (style moments).
+		/// </summary>
+		public StyleMomentManager StyleMoments
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(StyleMomentManager));
+				return manager == null ? null : manager as StyleMomentManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="DifficultyInfo"/> (difficulty info).
+		/// </summary>
+		public DifficultyInfoManager DifficultyInfos
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(DifficultyInfoManager));
+				return manager == null ? null : manager as DifficultyInfoManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="ShowcaseMagazineDatabase"/>.
+		/// </summary>
+		public ShowcaseMagazineManager ShowcaseMagazines
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(ShowcaseMagazineManager));
+				return manager == null ? null : manager as ShowcaseMagazineManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="ShaperLightRig"/>.
+		/// </summary>
+		public ShaperLightRigManager ShaperLightRigs
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(ShaperLightRigManager));
+				return manager == null ? null : manager as ShaperLightRigManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="Movie"/>.
+		/// </summary>
+		public MovieManager Movies
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(MovieManager));
+				return manager == null ? null : manager as MovieManager;
+			}
+		}
+
+		/// <summary>
 		/// Loads all data in the database using options passed.
 		/// </summary>
 		/// <param name="options"><see cref="Options"/> that are used to load data.</param>
 		public override void Load(Options options)
 		{
+			this.ReadFormat(options);
 			using var loader = new DatabaseLoader(options, this);
 			loader.Invoke();
 		}
@@ -284,7 +428,7 @@ namespace Nikki.Support.Underground2
 		public override string Save(Options options)
 		{
 			using var saver = new DatabaseSaver(options, this);
-			return saver.Invoke();
+			return this.WriteFormat(options, saver.Invoke());
         }
 
 		/// <summary>

@@ -90,6 +90,15 @@ namespace Nikki.Support.Undercover.Class
         public override uint VltKey => this._collection_name.VltHash();
 
         /// <summary>
+        /// Type of the car: the hash of its name. It is set when saving.
+        /// </summary>
+        [ReadOnly(true)]
+        [Category("Primary")]
+        [Description("Type of the car: the hash of its name. It is set when saving.")]
+        [TypeConverter(typeof(HexConverter))]
+        public uint Type => this.BinKey;
+
+        /// <summary>
         /// Manufacturer name of the <see cref="CarTypeInfo"/>.
         /// </summary>
         [AccessModifiable()]
@@ -260,8 +269,7 @@ namespace Nikki.Support.Undercover.Class
             bw.WriteNullTermUTF8(this._collection_name, 0x10);
 
             // Write GeometryFileName
-            string path = Path.Combine("CARS", this.CollectionName, "GEOMETRY.BIN");
-            bw.WriteNullTermUTF8(path, 0x40);
+            bw.WriteNullTermUTF8(this.GeometryFileName, 0x40);
 
             // Write ManufacturerName
             bw.WriteNullTermUTF8(this.ManufacturerName, 0x40);
@@ -337,7 +345,8 @@ namespace Nikki.Support.Undercover.Class
         {
             // Get Manufacturer name
             this._collection_name = br.ReadNullTermUTF8(0x20);
-            br.BaseStream.Position += 0x50;
+            br.BaseStream.Position += 0x10;
+            this.SetReadGeometry(br.ReadNullTermUTF8(0x40));
             this.ManufacturerName = br.ReadNullTermUTF8(0x40);
 
             // Hash

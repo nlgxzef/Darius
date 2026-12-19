@@ -44,5 +44,10 @@
         /// Need for Speed: World
         /// </summary>
         World = 7,
+
+        /// <summary>
+        /// Need for Speed: Hot Pursuit 2, the PlayStation 2 version by EA Black Box
+        /// </summary>
+        HotPursuit2 = 8,
     }
 }

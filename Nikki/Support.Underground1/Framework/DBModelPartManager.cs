@@ -615,6 +615,20 @@ namespace Nikki.Support.Underground1.Framework
 		}
 
 		/// <summary>
+		/// Sizes and counts of the chunks inside DBCarParts as they would be saved now. Null if there are no models.
+		/// </summary>
+		public Shared.Framework.CarPartsChunkInfo GetChunkInfo()
+		{
+			if (this.Count == 0) return null;
+
+			using var ms = new MemoryStream();
+			using var bw = new BinaryWriter(ms);
+			this.Encode(bw);
+
+			return Shared.Framework.CarPartsChunkInfo.Read(ms.ToArray(), true, -1, false);
+		}
+
+		/// <summary>
 		/// Assembles collection data into byte buffers.
 		/// </summary>
 		/// <param name="bw"><see cref="BinaryWriter"/> to write data with.</param>

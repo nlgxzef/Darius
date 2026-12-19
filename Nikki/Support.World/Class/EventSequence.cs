@@ -47,22 +47,9 @@ namespace Nikki.Support.World.Class
 		public override string GameSTR => GameINT.World.ToString();
 
 		/// <summary>
-		/// Place of the records, 0 or 8 bytes past the 16 byte boundaries counted from the script's start.
+		/// NFS World keeps the file's bytes, names and layout itself.
 		/// </summary>
-		[Browsable(false)]
-		public int Phase { get; private set; }
-
-		/// <summary>
-		/// Event triggers no entry point leads to, which NFS World's sequences at times have; they are kept.
-		/// </summary>
-		[Category("Secondary - Lost")]
-		[TypeConverter(typeof(ExpandableListConverter<CARP_EventTriggers>))]
-		public List<CARP_EventTriggers> UnlinkedEventTriggers { get; } = new List<CARP_EventTriggers>();
-
-		/// <summary>
-		/// Event triggers no entry point leads to, which are written as well.
-		/// </summary>
-		protected override IEnumerable<CARP_EventTriggers> LostEventTriggers => this.UnlinkedEventTriggers;
+		protected override bool KeepsFileLayout => false;
 
 		#endregion
 
@@ -126,35 +113,6 @@ namespace Nikki.Support.World.Class
 		}
 
 		private static bool IsHexKey(string name) => name != null && name.Length == 10 && name.StartsWith("0x") && name.TryHexStringToUInt32(out _);
-
-		// the event triggers the entry points do not lead to
-		private void FindLostEventTriggers()
-		{
-			this.UnlinkedEventTriggers.Clear();
-			if (this.CARP?.Children == null) return;
-
-			var linked = new HashSet<CARP_EventTriggers>(ReferenceEqualityComparer.Instance);
-
-			foreach (var entry in this.EntryPoints)
-			{
-
-				foreach (var sequence in entry.EventSequences)
-				{
-
-					if (sequence.Element == null) continue;
-					foreach (var trigger in sequence.Element.EventTriggers) if (trigger.Element != null) linked.Add(trigger.Element);
-
-				}
-
-			}
-
-			foreach (var child in this.CARP.Children)
-			{
-
-				if (child.InnerData is CARP_EventTriggers triggers && !linked.Contains(triggers)) this.UnlinkedEventTriggers.Add(triggers);
-
-			}
-		}
 
 		// the strings come first after the record headers; where they start tells the place of all records
 		private static int ReadPhase(byte[] data)

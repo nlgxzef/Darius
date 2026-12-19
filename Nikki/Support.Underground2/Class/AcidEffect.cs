@@ -24,6 +24,21 @@ namespace Nikki.Support.Underground2.Class
 
         private string _collection_name;
 
+        // Name the file has, while the record is shown under another one because an earlier record has the same name
+        private string _file_name;
+
+        /// <summary>
+        /// Shows the record under another name, while it keeps the name of the file when it is saved.
+        /// </summary>
+        internal void ShowAs(string name)
+        {
+            this._file_name = this._collection_name;
+            this._collection_name = name;
+        }
+
+        // Name written to the file
+        private string SavedName => this._file_name ?? this._collection_name;
+
         /// <summary>
         /// Maximum length of the CollectionName.
         /// </summary>
@@ -78,6 +93,7 @@ namespace Nikki.Support.Underground2.Class
             {
                 this.Manager?.CreationCheck(value);
                 this._collection_name = value;
+                this._file_name = null;
             }
         }
 
@@ -112,6 +128,24 @@ namespace Nikki.Support.Underground2.Class
         [MemoryCastable()]
         [Category("Primary")]
         public int State { get; set; }
+
+        /// <summary>
+        /// Seed of the particle randomness of this <see cref="AcidEffect"/>; 0 lets the game pick one.
+        /// </summary>
+        [AccessModifiable()]
+        [StaticModifiable()]
+        [MemoryCastable()]
+        [Category("Primary")]
+        public uint RandomSeed { get; set; }
+
+        /// <summary>
+        /// When true, this <see cref="AcidEffect"/> emits no particles.
+        /// </summary>
+        [AccessModifiable()]
+        [StaticModifiable()]
+        [MemoryCastable()]
+        [Category("Primary")]
+        public eBoolean DontEmit { get; set; }
 
         /// <summary>
         /// Section number of this <see cref="AcidEffect"/>.
@@ -182,16 +216,18 @@ namespace Nikki.Support.Underground2.Class
         public override void Assemble(BinaryWriter bw)
         {
             bw.WriteBytes(0, 0x08);
-            bw.Write(this.BinKey);
+            bw.Write(this.SavedName.BinHash());
             bw.Write(this.EmitterName.BinHash());
             bw.Write(this.State);
-            bw.WriteBytes(0, 0x16);
+            bw.WriteBytes(0, 0x10);
+            bw.Write(this.RandomSeed);
+            bw.Write((ushort)this.DontEmit);
             bw.Write(this.SectionNumber);
             bw.Write(this.SceneryBarrierGroup.BinHash());
             bw.WriteBytes(0, 0x10);
             this.Transform.Write(bw);
             bw.WriteBytes(0, 0x10);
-            bw.WriteNullTermUTF8(this._collection_name, 0x40);
+            bw.WriteNullTermUTF8(this.SavedName, 0x40);
         }
 
         /// <summary>
@@ -203,7 +239,9 @@ namespace Nikki.Support.Underground2.Class
             br.BaseStream.Position += 0x0C;
             this.EmitterName = br.ReadUInt32().BinString(LookupReturn.EMPTY);
             this.State = br.ReadInt32();
-            br.BaseStream.Position += 0x16;
+            br.BaseStream.Position += 0x10;
+            this.RandomSeed = br.ReadUInt32();
+            this.DontEmit = br.ReadUInt16() == 0 ? eBoolean.False : eBoolean.True;
             this.SectionNumber = br.ReadUInt16();
             this.SceneryBarrierGroup = br.ReadUInt32().BinString(LookupReturn.EMPTY);
             br.BaseStream.Position += 0x10;
@@ -256,6 +294,8 @@ namespace Nikki.Support.Underground2.Class
                 writer.Write(this.State);
                 writer.Write(this.SectionNumber);
                 this.Transform.Write(writer);
+                writer.WriteEnum(this.DontEmit);
+                writer.Write(this.RandomSeed);
 
                 array = ms.ToArray();
 
@@ -289,6 +329,13 @@ namespace Nikki.Support.Underground2.Class
             this.State = reader.ReadInt32();
             this.SectionNumber = reader.ReadUInt16();
             this.Transform.Read(reader);
+
+            // Exports made before DontEmit and RandomSeed end here
+            if (reader.BaseStream.Position < reader.BaseStream.Length)
+            {
+                this.DontEmit = reader.ReadEnum<eBoolean>();
+                this.RandomSeed = reader.ReadUInt32();
+            }
         }
 
         #endregion

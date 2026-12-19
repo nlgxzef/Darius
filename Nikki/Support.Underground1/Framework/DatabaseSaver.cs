@@ -5,6 +5,9 @@ using Nikki.Reflection.Enum;
 using Nikki.Utils;
 using System;
 using System.IO;
+using System.Collections.Generic;
+using System.Linq;
+using Nikki.Support.Shared.Framework;
 
 
 
@@ -15,6 +18,9 @@ namespace Nikki.Support.Underground1.Framework
 		private readonly Options _options = Options.Default;
 		private readonly Datamap _db;
 		private readonly Logger _logger;
+		private int _fonts_written;
+		private bool _collision_volumes_written;
+		private readonly HashSet<BinBlockID> _tables_written = new HashSet<BinBlockID>();
 
 		public DatabaseSaver(Options options, Datamap db)
 		{
@@ -66,9 +72,14 @@ namespace Nikki.Support.Underground1.Framework
 			this._db.DBModelParts.Assemble(bw);
 			this._db.Tracks.Assemble(bw);
 			this._db.SunInfos.Assemble(bw);
+			this._db.AcidEmitters?.Assemble(bw);
+			this._db.AcidEffects?.Assemble(bw);
 			this._db.GCareerRaces.Assemble(bw);
 			this._db.PresetRides.Assemble(bw);
 			this._db.FNGroups.Assemble(bw);
+			this._db.CollisionVolumes?.Assemble(bw);
+			foreach (var table in this._db.Managers.OfType<ITableChunk>()) if (table.HasData) { bw.GeneratePadding(Alignment.Default); table.Write(bw); }
+			this._db.FEngFonts?.Assemble(bw);
 		}
 
 		private void WriteFromStream()
@@ -116,10 +127,28 @@ namespace Nikki.Support.Underground1.Framework
 			this._db.DBModelParts.Assemble(bw);
 			this._db.Tracks.Assemble(bw);
 			this._db.SunInfos.Assemble(bw);
+			this._db.AcidEmitters?.Assemble(bw);
+			this._db.AcidEffects?.Assemble(bw);
 			this._db.GCareerRaces.Assemble(bw);
 			this._db.PresetRides.Assemble(bw);
 			this._db.FNGroups.Assemble(bw);
 			this.WriteBlockOffsets(bw, br);
+			this._db.FEngFonts?.AssembleRest(bw, ref this._fonts_written); // fonts the file had no chunks for
+
+			// a file that had no collision volumes gets them at its end
+			if (!this._collision_volumes_written && this._db.CollisionVolumes?.HasData == true)
+			{
+				bw.GeneratePadding(Alignment.Default);
+				this._db.CollisionVolumes?.Assemble(bw);
+			}
+
+			// tables a file did not have are written at its end
+			foreach (var table in this._db.Managers.OfType<ITableChunk>())
+			{
+				if (this._tables_written.Contains(table.ChunkID) || !table.HasData) continue;
+				bw.GeneratePadding(Alignment.Default);
+				table.Write(bw);
+			}
 		}
 
 		private void WriteBlockOffsets(BinaryWriter bw, BinaryReader br)
@@ -141,11 +170,31 @@ namespace Nikki.Support.Underground1.Framework
 				}
 				else next = 0;
 
-				switch (id)
+				switch (this._db.IsUnhandled(id) ? Nikki.Reflection.Abstract.FileBase.UnhandledChunk : id) // chunks of experimental managers left out are kept as they are
 				{
 					case BinBlockID.Padding:
 						if (next != BinBlockID.Nikki) goto default;
 						else goto case BinBlockID.Nikki;
+
+					// collision volumes are written where their chunk was, so the chunks after it do not move
+					case BinBlockID.CollisionVolumes:
+						if (!this._collision_volumes_written)
+						{
+							// the game aligns the data of each volume itself, so the chunk can start anywhere; it is put as far past a 16-byte boundary
+							// as the file had it, so the padding the volumes write is the same as the file's and an unchanged chunk saves as it was
+							if (bw.BaseStream.Position % 0x10 != off % 0x10) bw.GeneratePadding(new Alignment((int)(off % 0x10), Alignment.AlignmentType.Actual));
+							this._db.CollisionVolumes?.Assemble(bw);
+							this._collision_volumes_written = true;
+						}
+
+						br.BaseStream.Position += size;
+						break;
+
+					// fonts are written where the file had fonts
+					case BinBlockID.FEngFont:
+						this._db.FEngFonts?.AssembleNext(bw, off, ref this._fonts_written);
+						br.BaseStream.Position += size;
+						break;
 
 					case BinBlockID.Nikki:
 					case BinBlockID.Tracks:
@@ -162,10 +211,26 @@ namespace Nikki.Support.Underground1.Framework
 					case BinBlockID.PresetRides:
 					case BinBlockID.EmitterTexturePage:
 					case BinBlockID.CarTypeInfos:
+					case BinBlockID.AcidEffects:
+					case BinBlockID.AcidEmitters:
 						br.BaseStream.Position += size;
 						break;
 
 					default:
+						// tables are written where their first chunk was, so the chunks after it do not move
+						var table = this._db.Managers.OfType<ITableChunk>().FirstOrDefault(_ => _.ChunkID == id);
+						if (table != null)
+						{
+							if (this._tables_written.Add(id))
+							{
+								bw.GenerateAlignment(off, id);
+								table.Write(bw);
+							}
+
+							br.BaseStream.Position += size;
+							break;
+						}
+
 						bw.GenerateAlignment(off, id);
 						bw.WriteEnum(id);
 						bw.Write(size);

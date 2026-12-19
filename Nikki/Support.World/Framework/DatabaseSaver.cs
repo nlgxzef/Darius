@@ -11,9 +11,9 @@ using System.IO;
 namespace Nikki.Support.World.Framework
 {
 	/// <summary>
-	/// Writes NFS World's GlobalC, GlobalB, texture files, vinyls and language files (deciphered, see <see cref="WorldCipher"/>). The blocks Nikki reads are written anew where they were; every other block is
-	/// copied as it is, so nothing Nikki does not read yet is lost. Each block keeps its place within 16 bytes (see <see cref="WorldPadding"/>),
-	/// and a file compressed in place is written back compressed in place.
+	/// Writes NFS World's GlobalC, GlobalB, texture files, vinyls and language files. The blocks Nikki reads are written anew where they were; every other block is
+	/// copied as it is, so nothing Nikki does not read yet is lost. Each block keeps its place within 16 bytes (see <see cref="WorldPadding"/>).
+	/// The file is written plain; <see cref="FileFormat"/> compresses or encrypts it after that if it is set to.
 	/// </summary>
 	internal class DatabaseSaver : IDisposable
 	{
@@ -70,47 +70,21 @@ namespace Nikki.Support.World.Framework
 			this._db.STRBlocks.Assemble(bw);
 			this._db.Vinyls.Assemble(bw);
 			this._db.EventSequence.Assemble(bw);
+			this._db.VolumeMaps?.Assemble(bw);
 		}
 
 		private void WriteFromBuffer()
 		{
 			var buffer = File.ReadAllBytes(this._options.File);
-			var inPlace = Interop.IsInPlace(buffer);
-			var enciphered = !inPlace && WorldCipher.IsEnciphered(buffer);
 
-			if (inPlace) buffer = Interop.DecompressInPlace(buffer);
-			else if (enciphered) WorldCipher.Decipher(buffer);
-			else buffer = Interop.Decompress(buffer);
+			if (Interop.IsInPlace(buffer)) buffer = Interop.DecompressInPlace(buffer);
+			else if (WorldCipher.IsEnciphered(buffer)) WorldCipher.Decipher(buffer);
+			else buffer = Interop.Decompress(buffer) ?? buffer; // null for a file too small to be compressed, as an empty one
 
 			using var ms = new MemoryStream(buffer);
 			using var br = new BinaryReader(ms);
 
-			if (inPlace)
-			{
-
-				var data = SaveBuffer.Assemble(buffer.Length, bw => this.Assemble(bw, br));
-				var packed = Interop.CompressInPlace(data);
-				using var fs = new FileStream(this._options.File, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16);
-				fs.Write(packed, 0, packed.Length);
-
-			}
-			else if (enciphered)
-			{
-
-				// the language files are written back deciphered, which the game loads as they are while their
-				// text block is named GLOBAL; else it deciphers them, so they are enciphered
-				var data = SaveBuffer.Assemble(buffer.Length, bw => this.Assemble(bw, br));
-				if (!WorldCipher.LoadsPlain(data)) WorldCipher.Encipher(data);
-				using var fs = new FileStream(this._options.File, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16);
-				fs.Write(data, 0, data.Length);
-
-			}
-			else
-			{
-
-				SaveBuffer.Write(this._options.File, buffer.Length, bw => this.Assemble(bw, br));
-
-			}
+			SaveBuffer.Write(this._options.File, buffer.Length, bw => this.Assemble(bw, br));
 		}
 
 		// the blocks Nikki writes take the place they had in the file, so an unchanged GlobalC is saved as it was
@@ -145,6 +119,7 @@ namespace Nikki.Support.World.Framework
 			if (!this._wroteSunInfos) this._db.SunInfos.Assemble(bw);
 			if (!this._wroteTracks) this._db.Tracks.Assemble(bw);
 			if (!this._wroteEventSequences) this._db.EventSequence.AssembleBlock(bw, 0);
+			this._db.VolumeMaps?.AssembleRest(bw, ref this._volumemaps_written); // a volume map the file had no chunk for
 
 			// string blocks added since, after the ones the file had
 			for (; this._strsWritten < this._db.STRBlocks.Count; ++this._strsWritten)
@@ -184,6 +159,7 @@ namespace Nikki.Support.World.Framework
 		private bool _wroteSunInfos;
 		private bool _wroteTracks;
 		private bool _wroteEventSequences;
+		private int _volumemaps_written;
 		private int _tpksWritten;
 		private int _strsWritten;
 		private int _vinylsWritten;
@@ -208,7 +184,7 @@ namespace Nikki.Support.World.Framework
 				}
 				else next = 0;
 
-				switch (id)
+				switch (this._db.IsUnhandled(id) ? Nikki.Reflection.Abstract.FileBase.UnhandledChunk : id) // chunks of experimental managers left out are kept as they are
 				{
 					case BinBlockID.Padding:
 						// the padding between texture pages and their pack is made anew when the pack is written
@@ -295,6 +271,12 @@ namespace Nikki.Support.World.Framework
 					// each string block the file had takes the place of one of its blocks, in order
 					case BinBlockID.STRBlocks:
 						this._db.STRBlocks.AssembleSTR(bw, this._strsWritten++, off);
+						br.BaseStream.Position += size;
+						break;
+
+					// the volume map is written where the file had it
+					case BinBlockID.DDSTexture:
+						this._db.VolumeMaps?.AssembleNext(bw, off, ref this._volumemaps_written);
 						br.BaseStream.Position += size;
 						break;
 

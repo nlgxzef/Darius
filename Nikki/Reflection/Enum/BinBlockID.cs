@@ -11,6 +11,11 @@
         Padding = 0x00000000, // none
 
         /// <summary>
+        /// 0x00015010 BCHUNK_FONTTHUG_INFO
+        /// </summary>
+        FontInfo = 0x00015010, // fonts of Hot Pursuit 2
+
+        /// <summary>
         /// 0x00030201 BCHUNK_FENG_FONT
         /// </summary>
         FEngFont = 0x00030201, // 0x10 Modular
@@ -49,6 +54,16 @@
         /// 0x00030250
         /// </summary>
         PresetSkins = 0x00030250, // 0x08 Actual
+
+        /// <summary>
+        /// 0x00034492 BCHUNK_CAMERA_SHAKE_TABLE
+        /// </summary>
+        CameraShakes = 0x00034492, // 0x10 Modular
+
+        /// <summary>
+        /// 0x0003401E BCHUNK_SPEED_PS2_ELIGHT_MATERIALS
+        /// </summary>
+        PS2LightMaterials = 0x0003401E, // 0x10 Modular
 
         /// <summary>
         /// 0x00034026 BCHUNK_SPEED_SMOKEABLE_INFO
@@ -626,6 +641,11 @@
         Gnsu = 0x75736E47, // not supported
 
         /// <summary>
+        /// 0x80034020 BCHUNK_SPEED_PIPELINE_POLYHEDRON_CHUNKS: collision volumes (CV)
+        /// </summary>
+        CollisionVolumes = 0x80034020, // in place
+
+        /// <summary>
         /// 0x80034100 BCHUNK_SPEED_SCENERY_SECTION
         /// </summary>
         ScenerySection = 0x80034100, // varies
@@ -671,32 +691,32 @@
         QuickSpline = 0x8003B000, // varies
 
         /// <summary>
-        /// 0x8003B200
+        /// 0x8003B200 ICE NIS cameras
         /// </summary>
         IceCameraPart0 = 0x8003B200, // 0x10 Modular
 
         /// <summary>
-        /// 0x8003B201
+        /// 0x8003B201 ICE FMV cameras
         /// </summary>
         IceCameraPart1 = 0x8003B201, // 0x10 Modular
 
         /// <summary>
-        /// 0x8003B202
+        /// 0x8003B202 ICE MKR (marker) cameras
         /// </summary>
         IceCameraPart2 = 0x8003B202, // 0x10 Modular
 
         /// <summary>
-        /// 0x8003B203
+        /// 0x8003B203 ICE replay cameras
         /// </summary>
         IceCameraPart3 = 0x8003B203, // 0x10 Modular
 
         /// <summary>
-        /// 0x8003B204
+        /// 0x8003B204 ICE generic cameras
         /// </summary>
         IceCameraPart4 = 0x8003B204, // 0x10 Modular
 
         /// <summary>
-        /// 0x8003B209
+        /// 0x8003B209 ICE camera shakes (ShakeData)
         /// </summary>
         IceSettings = 0x8003B209, // 0x10 Modular
 

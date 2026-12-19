@@ -15,6 +15,12 @@ namespace Nikki.Support.Carbon.Framework
 		private readonly Options _options = Options.Default;
 		private readonly Datamap _db;
 		private readonly Logger _logger;
+		private int _fonts_written;
+		private int _volumemaps_written;
+		private readonly System.Collections.Generic.HashSet<Class.SoundStich.StichType> _soundstichs_written = new System.Collections.Generic.HashSet<Class.SoundStich.StichType>();
+		private int _pcaweights_written;
+		private bool _quicksplines_written;
+		private int _cubemaps_written;
 
 		public DatabaseSaver(Options options, Datamap db)
 		{
@@ -45,6 +51,7 @@ namespace Nikki.Support.Carbon.Framework
 
 			var parts = this._db.DBModelParts;
 			var warning = parts.Count > 0 ? SaveWarnings.AttributeTables(parts._uniqueAttributesUsed) : null;
+			warning = SaveWarnings.Combine(warning, this._db.IceScenes?.GetLimitWarning());
 
 			if (warning != null) this._logger.WriteLine(warning);
 			return warning;
@@ -70,18 +77,26 @@ namespace Nikki.Support.Carbon.Framework
 			this._db.STRBlocks.Assemble(bw);
 			this._db.Materials.Assemble(bw);
 			this._db.TPKBlocks.Assemble(bw);
+			this._db.EventSequence?.Assemble(bw);
 			this._db.CarTypeInfos.Assemble(bw);
 			this._db.SlotTypes.Assemble(bw);
 			this._db.DBModelParts.Assemble(bw);
 			this._db.Tracks.Assemble(bw);
 			this._db.SunInfos.Assemble(bw);
 			this._db.AnimDirectories.Assemble(bw);
+			this._db.IceScenes?.Assemble(bw);
 			this._db.Collisions.Assemble(bw);
 			this._db.PresetRides.Assemble(bw);
 			this._db.PresetSkins.Assemble(bw);
 			this._db.FNGroups.Assemble(bw);
 			this._db.VectorVinyls.Assemble(bw);
 			this._db.VinylAlignments.Assemble(bw); // writes CarAlignmentDB with CarAlignments
+			this._db.FEngFonts?.Assemble(bw);
+			this._db.VolumeMaps?.Assemble(bw);
+			this._db.SoundStichs?.Assemble(bw);
+			this._db.PcaWeights?.Assemble(bw);
+			this._db.QuickSplines?.Assemble(bw);
+			this._db.CubeMaps?.Assemble(bw);
 		}
 
 		private void WriteFromStream()
@@ -125,12 +140,14 @@ namespace Nikki.Support.Carbon.Framework
 			this._db.STRBlocks.Assemble(bw);
 			this._db.Materials.Assemble(bw);
 			this._db.TPKBlocks.Assemble(bw);
+			this._db.EventSequence?.Assemble(bw);
 			this._db.CarTypeInfos.Assemble(bw);
 			this._db.SlotTypes.Assemble(bw);
 			this._db.DBModelParts.Assemble(bw);
 			this._db.Tracks.Assemble(bw);
 			this._db.SunInfos.Assemble(bw);
 			this._db.AnimDirectories.Assemble(bw);
+			this._db.IceScenes?.Assemble(bw);
 			this._db.Collisions.Assemble(bw);
 			this._db.PresetRides.Assemble(bw);
 			this._db.PresetSkins.Assemble(bw);
@@ -138,6 +155,12 @@ namespace Nikki.Support.Carbon.Framework
 			this._db.VectorVinyls.Assemble(bw);
 			this._db.VinylAlignments.Assemble(bw); // writes CarAlignmentDB with CarAlignments
 			this.WriteBlockOffsets(bw, br);
+			this._db.FEngFonts?.AssembleRest(bw, ref this._fonts_written); // fonts the file had no chunks for
+			this._db.VolumeMaps?.AssembleRest(bw, ref this._volumemaps_written); // a volume map the file had no chunk for
+			this._db.SoundStichs?.AssembleRest(bw, this._soundstichs_written); // stiches of kinds the file had no chunks for
+			this._db.PcaWeights?.AssembleRest(bw, ref this._pcaweights_written); // weights the file had no chunks for
+			this._db.QuickSplines?.AssembleRest(bw, ref this._quicksplines_written); // splines the file had no pack for
+			this._db.CubeMaps?.AssembleRest(bw, ref this._cubemaps_written); // cube maps the file had no chunks for
 		}
 
 		private void WriteBlockOffsets(BinaryWriter bw, BinaryReader br)
@@ -159,15 +182,59 @@ namespace Nikki.Support.Carbon.Framework
 				}
 				else next = 0;
 
-				switch (id)
+				switch (this._db.IsUnhandled(id) ? Nikki.Reflection.Abstract.FileBase.UnhandledChunk : id) // chunks of experimental managers left out are kept as they are
 				{
 					case BinBlockID.Padding:
+						// the EventSequence writer puts an empty padding chunk in front of its chunk: it is written again with it
+						if (size == 0 && next == BinBlockID.EventSequence) break;
 						if (next != BinBlockID.Nikki) goto default;
 						else goto case BinBlockID.Nikki;
+
+					// the volume map is written where the file had it
+					case BinBlockID.DDSTexture:
+						this._db.VolumeMaps?.AssembleNext(bw, off, ref this._volumemaps_written);
+						br.BaseStream.Position += size;
+						break;
+
+					// the stiches of each kind are written where the file had their chunk
+					case BinBlockID.SoundStichs:
+						if (this._db.SoundStichs?.AssembleNext(bw, off, this._soundstichs_written) != true) goto default;
+						br.BaseStream.Position += size;
+						break;
+
+					// the weights are written where the file had them
+					case BinBlockID.PCAWater0:
+						if (this._db.PcaWeights?.AssembleNext(bw, off, ref this._pcaweights_written) != true) goto default;
+						br.BaseStream.Position += size;
+						break;
+
+					// the splines are written where the file had their pack
+					case BinBlockID.QuickSpline:
+						if (this._db.QuickSplines?.AssembleNext(bw, off, ref this._quicksplines_written) != true) goto default;
+						br.BaseStream.Position += size;
+						break;
+
+					// the cube maps are written where the file had them
+					case BinBlockID.ColorCube:
+						this._db.CubeMaps?.AssembleNext(bw, off, ref this._cubemaps_written);
+						br.BaseStream.Position += size;
+						break;
+
+					// fonts are written where the file had fonts
+					case BinBlockID.FEngFont:
+						this._db.FEngFonts?.AssembleNext(bw, off, ref this._fonts_written);
+						br.BaseStream.Position += size;
+						break;
 
 					case BinBlockID.Nikki:
 					case BinBlockID.Tracks:
 					case BinBlockID.AnimDirectory:
+					case BinBlockID.IceCameraPart0:
+					case BinBlockID.IceCameraPart1:
+					case BinBlockID.IceCameraPart2:
+					case BinBlockID.IceCameraPart3:
+					case BinBlockID.IceCameraPart4:
+					case BinBlockID.IceSettings:
 					case BinBlockID.SunInfos:
 					case BinBlockID.FEngFiles:
 					case BinBlockID.Materials:
@@ -185,6 +252,7 @@ namespace Nikki.Support.Carbon.Framework
 					case BinBlockID.CarTypeInfos:
 					case BinBlockID.CarInfoAnimHideup:
 					case BinBlockID.CarInfoAnimHookup:
+					case BinBlockID.EventSequence:
 						br.BaseStream.Position += size;
 						break;
 

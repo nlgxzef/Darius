@@ -298,9 +298,18 @@ namespace Nikki.Utils.DDS
 				TextureCompressionType.TEXCOMP_8BIT_RGB24_A8 => this.Width * this.Height,
 				TextureCompressionType.TEXCOMP_32BIT => this.Width * this.Height * 4,
 				TextureCompressionType.TEXCOMP_L8 => this.Width * this.Height,
+				TextureCompressionType.TEXCOMP_DXTC1 => this.BlockArea(8),
+				TextureCompressionType.TEXCOMP_DXTC3 => this.BlockArea(16),
+				TextureCompressionType.TEXCOMP_DXTC5 => this.BlockArea(16),
+				TextureCompressionType.TEXCOMP_DXTN => this.BlockArea(16),
 				_ => this.FlipToBase(this.Size)
 			};
 		}
+
+		// Size of the first mipmap of a block compressed texture: the game copies that many bytes into it, then a
+		// quarter as many into each next one. Taken from the data size, it was too big for sizes that aren't powers
+		// of 2 and for small textures with mipmaps under 4 x 4, and the game wrote past the texture.
+		private int BlockArea(int blockSize) => Math.Max(1, (this.Width + 3) / 4) * Math.Max(1, (this.Height + 3) / 4) * blockSize;
 
 		private int FlipToBase(int size)
 		{

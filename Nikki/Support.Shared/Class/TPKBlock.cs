@@ -30,7 +30,12 @@ namespace Nikki.Support.Shared.Class
         public enum TPKVersion : int
         {
             /// <summary>
-            /// 
+            /// Hot Pursuit 2 (PS2): a pack with no version field of its own.
+            /// </summary>
+            HotPursuit2 = 1,
+
+            /// <summary>
+            ///
             /// </summary>
             Underground1 = 4,
 

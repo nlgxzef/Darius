@@ -41,25 +41,5 @@ namespace Nikki.Utils
 			using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16);
 			fs.Write(ms.GetBuffer(), 0, (int)ms.Length);
 		}
-
-		/// <summary>
-		/// Assembles a file in memory, as <see cref="Write"/> does, and returns its contents.
-		/// </summary>
-		/// <param name="capacity">Expected size of the file, which saves growing the buffer.</param>
-		/// <param name="assemble">Writes the file's contents.</param>
-		/// <returns>The file's contents.</returns>
-		public static byte[] Assemble(int capacity, Action<BinaryWriter> assemble)
-		{
-			using var ms = new MemoryStream(Math.Max(capacity, 0));
-
-			using (var bw = new BinaryWriter(ms, _encoding, true))
-			{
-
-				assemble(bw);
-
-			}
-
-			return ms.ToArray();
-		}
 	}
 }

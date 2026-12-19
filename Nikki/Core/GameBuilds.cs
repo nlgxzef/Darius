@@ -13,9 +13,14 @@ namespace Nikki.Core
 	public static class GameBuilds
 	{
 		/// <summary>
-		/// Name of the build of every game that has only one, and of NFS Carbon's default build.
+		/// Name of the build of every PC game that has only one, and of NFS Carbon's default build.
 		/// </summary>
 		public const string PC = "PC";
+
+		/// <summary>
+		/// Name of the only build of NFS Hot Pursuit 2, whose data is the PlayStation 2 version's.
+		/// </summary>
+		public const string PS2 = "PS2";
 
 		/// <summary>
 		/// Builds of a game, default first.
@@ -28,9 +33,17 @@ namespace Nikki.Core
 			{
 				GameINT.World => Nikki.Support.World.WorldBuild.Known.Select(b => b.Name).ToArray(),
 				GameINT.Carbon => Nikki.Support.Carbon.CarbonBuild.Known.Select(b => b.Name).ToArray(),
+				GameINT.HotPursuit2 => new[] { PS2 },
 				_ => new[] { PC },
 			};
 		}
+
+		/// <summary>
+		/// The default build of a game: PC for most games, PS2 for NFS Hot Pursuit 2.
+		/// </summary>
+		/// <param name="game">Game.</param>
+		/// <returns>Name of the build.</returns>
+		public static string Default(GameINT game) => Of(game)[0];
 
 		/// <summary>
 		/// True if a game has more than one build.

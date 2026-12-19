@@ -15,6 +15,9 @@ namespace Nikki.Support.Undercover.Framework
 		private readonly Options _options = Options.Default;
 		private readonly Datamap _db;
 		private readonly Logger _logger;
+		private int _fonts_written;
+		private int _volumemaps_written;
+		private int _pcaweights_written;
 
 		public DatabaseSaver(Options options, Datamap db)
 		{
@@ -67,6 +70,9 @@ namespace Nikki.Support.Undercover.Framework
 		private void AssembleUnique(BinaryWriter bw)
 		{
 			this.AssembleCollections(bw);
+			this._db.FEngFonts?.Assemble(bw);
+			this._db.VolumeMaps?.Assemble(bw);
+			this._db.PcaWeights?.Assemble(bw);
 		}
 
 		private void WriteFromStream()
@@ -109,6 +115,9 @@ namespace Nikki.Support.Undercover.Framework
 		{
 			this.AssembleCollections(bw);
 			this.WriteBlockOffsets(bw, br);
+			this._db.FEngFonts?.AssembleRest(bw, ref this._fonts_written); // fonts the file had no chunks for
+			this._db.VolumeMaps?.AssembleRest(bw, ref this._volumemaps_written); // a volume map the file had no chunk for
+			this._db.PcaWeights?.AssembleRest(bw, ref this._pcaweights_written); // weights the file had no chunks for
 		}
 
 		private void AssembleCollections(BinaryWriter bw)
@@ -148,13 +157,31 @@ namespace Nikki.Support.Undercover.Framework
 				}
 				else next = 0;
 
-				switch (id)
+				switch (this._db.IsUnhandled(id) ? Nikki.Reflection.Abstract.FileBase.UnhandledChunk : id) // chunks of experimental managers left out are kept as they are
 				{
 					case BinBlockID.Padding:
 						// the EventSequence writer puts an empty padding chunk in front of its chunk: it is written again with it
 						if (size == 0 && next == BinBlockID.EventSequence) break;
 						if (next != BinBlockID.Nikki) goto default;
 						else goto case BinBlockID.Nikki;
+
+					// the volume map is written where the file had it
+					case BinBlockID.DDSTexture:
+						this._db.VolumeMaps?.AssembleNext(bw, off, ref this._volumemaps_written);
+						br.BaseStream.Position += size;
+						break;
+
+					// the weights are written where the file had them
+					case BinBlockID.PCAWeights:
+						if (this._db.PcaWeights?.AssembleNext(bw, off, ref this._pcaweights_written) != true) goto default;
+						br.BaseStream.Position += size;
+						break;
+
+					// fonts are written where the file had fonts
+					case BinBlockID.FEngFont:
+						this._db.FEngFonts?.AssembleNext(bw, off, ref this._fonts_written);
+						br.BaseStream.Position += size;
+						break;
 
 					case BinBlockID.Nikki:
 					case BinBlockID.Tracks:

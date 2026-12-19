@@ -10,11 +10,13 @@ using Nikki.Support.Undercover.Framework;
 using Nikki.Utils;
 using System;
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 
 
@@ -60,7 +62,16 @@ namespace Nikki.Support.Undercover.Class {
 
         [Category("Primary")]
         [TypeConverter(typeof(ExpandableListConverter<CARP_EntryPoint>))]
-        public List<CARP_EntryPoint> EntryPoints { get; set; } = new List<CARP_EntryPoint>();
+        public List<CARP_EntryPoint> EntryPoints {
+            get {
+                // events added while this script is shown or read are of its game
+                CARP_EventsList.EventTypeEditorData.Game = this.GameINT;
+                return this._entryPoints;
+            }
+            set => this._entryPoints = value;
+        }
+
+        private List<CARP_EntryPoint> _entryPoints = new List<CARP_EntryPoint>();
 
         [Category("Secondary - Lost")]
         [TypeConverter(typeof(ExpandableListConverter<CARP_Actions>))]
@@ -69,6 +80,31 @@ namespace Nikki.Support.Undercover.Class {
         [Category("Secondary - Lost")]
         [TypeConverter(typeof(ExpandableListConverter<CARP_EventsList>))]
         public List<CARP_EventsList> UnlinkedEventsLists { get; set; } = new List<CARP_EventsList>();
+
+        /// <summary>
+        /// Event triggers no entry point leads to; they are kept and written back.
+        /// </summary>
+        [Category("Secondary - Lost")]
+        [TypeConverter(typeof(ExpandableListConverter<CARP_EventTriggers>))]
+        public List<CARP_EventTriggers> UnlinkedEventTriggers { get; } = new List<CARP_EventTriggers>();
+
+        /// <summary>
+        /// Where the string table starts past a 256-byte boundary from the CARP header: 0 or 8, as the file had it.
+        /// </summary>
+        [Browsable(false)]
+        public int Phase { get; protected set; }
+
+        /// <summary>
+        /// Whether reading keeps the file's bytes, names and string order so an unchanged script writes back as it was.
+        /// NFS World keeps its own.
+        /// </summary>
+        protected virtual bool KeepsFileLayout => true;
+
+        private byte[] _original;
+        private byte[] _assembled;
+        private List<string> _names;
+        private HashSet<uint> _loadNames;
+        private List<string> _singles;
 
         #endregion
 
@@ -97,60 +133,120 @@ namespace Nikki.Support.Undercover.Class {
         #region Methods
 
         public virtual void Assemble(BinaryWriter bw) {
-            //SAVE -> COLLECT STRINGS, UNHASHES AND FLATTEN TO CARP STRUCTURE + SORT BY ID
-            //REMAKE fTags
-            //ETC
+            var data = this.AssembleScript();
+            var unchanged = this._original != null && this._assembled != null && data.AsSpan().SequenceEqual(this._assembled);
+            bw.Write(unchanged ? this._original : data);
+        }
 
-            //throw new NotImplementedException();
-            /*
-             * alignment reference = sometimes _CARPSTart, sometimes _CARPStart + 8 ........
-             * Strings are aligned %256
-             * Other blocks seem to be aligned %16
-             */
+        private static bool IsHexKey(string name) => name != null && name.Length == 10 && name.StartsWith("0x") && name.TryHexStringToUInt32(out _);
 
-            this.FlattenCARP();
+        // a name stands for its hash; a hash with no name known stands in as its hex value
+        private static uint NameKey(string name) => IsHexKey(name) && name.TryHexStringToUInt32(out var key) ? key : name.VltHashRaw();
 
-            bw.WriteEnum(BinBlockID.NISScript);
-            bw.Write(-1); // size for later
-            var _start = (uint)bw.BaseStream.Position;
-            bw.Write(0x11111111);
-            bw.Write(0x11111111);
-            bw.Write(-1); // CARP size for later
-            bw.Write(0);
-            bw.Write(0);
-            bw.Write(0);
-            var _CARPstart = (uint)bw.BaseStream.Position;
+        // the strings come first after the record headers; where they start tells the place of all records
+        private static int ReadPhase(byte[] data) {
+            var position = 8;
+            while (position + 4 <= data.Length && BitConverter.ToUInt32(data, position) == 0x11111111) position += 4;
 
-            CARP.WriteRecursive(bw); //first time to get proper header length + store fOffsets
-            bw.FastAlignWriter(256, _CARPstart); //Strings align
-            CARP.WriteDataRecursive(bw); //write data + grab fSize, DataFlags, fCount, fPointer
-            var _end = (uint)bw.BaseStream.Position;
+            var carp = position + 0x10;
+            if (carp + 0x20 > data.Length) return 0;
 
-            bw.BaseStream.Position = _CARPstart;
-            CARP.WriteRecursive(bw); //write headers a second time to put proper values
-
-            //alignment, if even needed
-            bw.AlignWriter(0x10, 0, 0x00);
-
-            bw.BaseStream.Position = _start - 4;
-            bw.Write(_end - _start); //block size
-            bw.BaseStream.Position = _start + 8;
-            bw.Write(_end - _CARPstart);
-
-            bw.BaseStream.Position = _end;
+            var strings = carp + 0x10 + BitConverter.ToInt32(data, carp + 0x1C);
+            return (strings - carp) % 0x10 == 8 ? 8 : 0;
         }
 
         /// <summary>
-        /// Event triggers no entry point leads to, which are written as well; none here.
+        /// Writes the script the way the game's files are laid out: the string table 0 or 8 bytes past a 256-byte boundary
+        /// from the CARP header (as read), and the end padded to 32 bytes from it.
         /// </summary>
-        protected virtual IEnumerable<CARP_EventTriggers> LostEventTriggers => Array.Empty<CARP_EventTriggers>();
+        private byte[] AssembleScript() {
+            using var ms = new MemoryStream();
+            using var bw = new BinaryWriter(ms);
+
+            this.FlattenCARP();
+
+            // the strings only name hashes for reading; the game's files list some names nothing uses and leave out some
+            // that are used, so the names read are kept as they were, and only names of hashes added since come after them;
+            // a hash not known stands in as its hex value, which is not a name
+            if (this.CARP.Children.Count > 0 && this.CARP.Children[0].InnerData is CARP_UnhasherStrings names) {
+                // names are told apart by hash: a hash read with no name known may get one from a script read later
+                this._loadNames ??= new HashSet<uint>(names.Select(NameKey));
+
+                if (this._names != null) {
+                    var kept = new CARP_UnhasherStrings();
+                    kept.AddRange(this._names);
+
+                    foreach (var name in names) {
+                        if (!this._loadNames.Contains(NameKey(name)) && !kept.Contains(name) && !IsHexKey(name)) kept.AddVltHashSorted(name);
+                    }
+
+                    this.CARP.Children[0].InnerData = kept;
+                } else names.RemoveAll(IsHexKey);
+            }
+
+            bw.WriteEnum(BinBlockID.NISScript);
+            bw.Write(-1);
+            var start = bw.BaseStream.Position;
+            bw.Write(0x11111111);
+            bw.Write(0x11111111);
+            bw.Write(-1);
+            bw.Write(0);
+            bw.Write(0);
+            bw.Write(0);
+            var carp = bw.BaseStream.Position;
+
+            this.CARP.WriteRecursive(bw); //first time to get proper header length + store fOffsets
+            bw.FastAlignWriter(0x100, carp + this.Phase); //Strings align
+            this.CARP.WriteDataRecursive(bw); //write data + grab fSize, DataFlags, fCount, fPointer
+
+            // the script ends padded to 32 bytes from its start
+            var end = carp + (ms.Length - carp + 0x1F) / 0x20 * 0x20;
+            ms.SetLength(end);
+
+            bw.BaseStream.Position = carp;
+            this.CARP.WriteRecursive(bw); //write headers a second time to put proper values
+
+            bw.BaseStream.Position = start - 4;
+            bw.Write((int)(end - start));
+            bw.BaseStream.Position = start + 8;
+            bw.Write((int)(end - carp));
+
+            return ms.ToArray();
+        }
+
+        /// <summary>
+        /// Finds the event triggers the entry points do not lead to.
+        /// </summary>
+        protected void FindLostEventTriggers() {
+            this.UnlinkedEventTriggers.Clear();
+            if (this.CARP?.Children == null) return;
+
+            var linked = new HashSet<CARP_EventTriggers>(ReferenceEqualityComparer.Instance);
+
+            foreach (var entry in this.EntryPoints) {
+                foreach (var sequence in entry.EventSequences) {
+                    if (sequence.Element == null) continue;
+                    foreach (var trigger in sequence.Element.EventTriggers) if (trigger.Element != null) linked.Add(trigger.Element);
+                }
+            }
+
+            foreach (var child in this.CARP.Children) {
+                if (child.InnerData is CARP_EventTriggers triggers && !linked.Contains(triggers)) this.UnlinkedEventTriggers.Add(triggers);
+            }
+        }
+
+        /// <summary>
+        /// Event triggers no entry point leads to, which are written as well.
+        /// </summary>
+        protected virtual IEnumerable<CARP_EventTriggers> LostEventTriggers => this.UnlinkedEventTriggers;
 
         /// <summary>
         /// Collects the strings, actions, sequences, triggers and events of the entry points into <see cref="CARP"/>, sorted
         /// and indexed, ready to be written.
         /// </summary>
         protected void FlattenCARP() {
-            var SingleStrings = new List<string>();
+            // single strings keep the order they were read in, also the ones nothing uses; new ones are added to them
+            var SingleStrings = this._singles == null ? new List<string>() : new List<string>(this._singles);
             var EntryNameStrings = new List<string>();
             var UnhasherStrings = new CARP_UnhasherStrings();
 
@@ -223,11 +319,13 @@ namespace Nikki.Support.Undercover.Class {
         }
 
         public virtual void Disassemble(BinaryReader eabr) {
+            CARP_EventsList.EventTypeEditorData.Game = this.GameINT;
 
             var br = (EndiannessAwareBinaryReader)eabr;
 
+            var chunkStart = br.BaseStream.Position;
             br.ReadUInt32(); //bChunk ID
-            br.ReadInt32(); //bChunk length
+            var chunkEnd = br.BaseStream.Position + 4 + br.ReadInt32(); //bChunk length
             
             while (br.ReadUInt32() == 0x11111111) { }
             br.BaseStream.Position -= 4; //skip alignment
@@ -339,6 +437,23 @@ namespace Nikki.Support.Undercover.Class {
 
 
             br.BaseStream.Position = CARPStart + CARPSize;
+
+            // keeps what the file had, so that a script nothing was changed in writes back byte for byte
+            if (this.KeepsFileLayout && !isBE) {
+                this.FindLostEventTriggers();
+                this._names = this.CARP?.Children?.Count > 0 && this.CARP.Children[0].InnerData is CARP_UnhasherStrings names ? new List<string>(names) : null;
+                this._singles = new List<string>();
+                if (this.CARP?.Children != null) foreach (var child in this.CARP.Children) if (child.InnerData is CARP_SingleString single) this._singles.Add(single.Name);
+                this._loadNames = null;
+
+                var end = Math.Max(br.BaseStream.Position, chunkEnd);
+                br.BaseStream.Position = chunkStart;
+                this._original = br.ReadBytes((int)(end - chunkStart));
+                br.BaseStream.Position = end;
+
+                this.Phase = ReadPhase(this._original);
+                this._assembled = this.AssembleScript();
+            }
         }
 
         /// <summary>
@@ -1631,9 +1746,7 @@ namespace Nikki.Support.Undercover.Class {
                 br.BaseStream.Position += 4;
                 headers[i] = d;
 
-                if (!EventTypeEditorData.ElementTypeEditorHelper.ContainsKey((EventType)d.ElementType)) {
-                    EventTypeEditorData.ElementTypeEditorHelper.Add((EventType)d.ElementType, new EventTypeEditorData((int)d.fSize-4));
-                }
+                EventTypeEditorData.Types.TryAdd((EventTypeEditorData.Game, (EventType)d.ElementType), new EventTypeEditorData((int)d.fSize-4));
 
                 //if (!typesLength.ContainsKey(_elementType)) {
                 //    typesLength.Add(_elementType, RawData.Count);
@@ -1703,7 +1816,17 @@ namespace Nikki.Support.Undercover.Class {
         }
 
         public class EventTypeEditorData {
-            public static Dictionary<EventType, EventTypeEditorData> ElementTypeEditorHelper = new Dictionary<EventType, EventTypeEditorData>();
+            /// <summary>
+            /// What was learned about the values of each type of event from the scripts read. The same type can have
+            /// more values in one game than in another, so each game has its own.
+            /// </summary>
+            public static ConcurrentDictionary<(GameINT, EventType), EventTypeEditorData> Types { get; } = new ConcurrentDictionary<(GameINT, EventType), EventTypeEditorData>();
+
+            /// <summary>
+            /// Game of the script being read or shown, which new events belong to.
+            /// </summary>
+            [ThreadStatic] // files load in parallel
+            internal static GameINT Game;
 
             public int Length;
             public List<ValueType> ValueTypes;
@@ -2165,8 +2288,8 @@ namespace Nikki.Support.Undercover.Class {
                     if (type == _eventType) return; // same type: keep the data
                     _eventType = type;
                     RawData.Clear();
-                    for (int i=0; i<EventTypeEditorData.ElementTypeEditorHelper[_eventType].ValueTypes.Count; i++) 
-                        RawData.Add(new AnyData(0, EventTypeEditorData.ElementTypeEditorHelper[_eventType].ValueTypes[i]));
+                    foreach (var valueType in EventTypeEditorData.Types[(_game, _eventType)].ValueTypes)
+                        RawData.Add(new AnyData(0, valueType));
                 }
             }
 
@@ -2195,6 +2318,8 @@ namespace Nikki.Support.Undercover.Class {
             [TypeConverter(typeof(ExpandableListConverter<AnyData>))]
             public List<AnyData> RawData { get; set; }
 
+            private readonly GameINT _game = EventTypeEditorData.Game;
+
             public elData_generic() {
                 RawData = new List<AnyData>();
             }
@@ -2216,12 +2341,12 @@ namespace Nikki.Support.Undercover.Class {
 
                 var startPos = br.BaseStream.Position;
                 _eventType = (EventType)br.ReadUInt32();
-                var editorData = EventTypeEditorData.ElementTypeEditorHelper[_eventType];
+                var editorData = EventTypeEditorData.Types[(_game, _eventType)];
                 int i = 0;
                 while (br.BaseStream.Position < startPos + length) {
                     var data = br.ReadUInt32();
                     if (data == 16777216 && ((EndiannessAwareBinaryReader)br)._endianness == Endianness.Big) data = 1; //surely this band-aid fix won't cause any other issues.....
-                    RawData.Add(new AnyData(data, EventTypeEditorData.ElementTypeEditorHelper[_eventType].ValueTypes[i]));
+                    RawData.Add(new AnyData(data, editorData.ValueTypes[i]));
                     i++;
                 }
 #if DEBUG
@@ -2247,7 +2372,7 @@ namespace Nikki.Support.Undercover.Class {
             }
 
             public override void RebuildFields(UDataHeader CARP) {
-                var editorData = EventTypeEditorData.ElementTypeEditorHelper[_eventType];
+                var editorData = EventTypeEditorData.Types[(_game, _eventType)];
                 for (int i = 0; i < RawData.Count; i++) {
                     var data = RawData[i].AsUInt;
                     if (CARP.GetEntry(data) != null) {

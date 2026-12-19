@@ -90,6 +90,14 @@ namespace Nikki.Support.Carbon.Class
         public override uint VltKey => this._collection_name.VltHash();
 
         /// <summary>
+        /// Type of the car: its place in the list, from 0. It is set when saving.
+        /// </summary>
+        [ReadOnly(true)]
+        [Category("Primary")]
+        [Description("Type of the car: its place in the list, from 0. It is set when saving.")]
+        public int Type => this.Manager == null ? -1 : this.Manager.IndexOf(this);
+
+        /// <summary>
         /// Manufacturer name of the <see cref="CarTypeInfo"/>.
         /// </summary>
         [AccessModifiable()]
@@ -260,8 +268,7 @@ namespace Nikki.Support.Carbon.Class
             bw.WriteNullTermUTF8(this._collection_name, 0x10);
 
             // Write GeometryFileName
-            string path = Path.Combine("CARS", this.CollectionName, "GEOMETRY.BIN");
-            bw.WriteNullTermUTF8(path, 0x20);
+            bw.WriteNullTermUTF8(this.GeometryFileName, 0x20);
 
             // Write ManufacturerName
             bw.WriteNullTermUTF8(this.ManufacturerName, 0x10);
@@ -337,7 +344,8 @@ namespace Nikki.Support.Carbon.Class
         {
             // Get Manufacturer name
             this._collection_name = br.ReadNullTermUTF8(0x10);
-            br.BaseStream.Position += 0x30;
+            br.BaseStream.Position += 0x10;
+            this.SetReadGeometry(br.ReadNullTermUTF8(0x20));
             this.ManufacturerName = br.ReadNullTermUTF8(0x10);
 
             // Hash

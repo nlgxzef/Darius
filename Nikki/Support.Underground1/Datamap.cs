@@ -31,8 +31,11 @@ namespace Nikki.Support.Underground1
 		/// </summary>
 		public Datamap() : base()
 		{
+			this.AddExperimental(new AcidEffectManager(this), BinBlockID.AcidEffects);
+			this.AddExperimental(new AcidEmitterManager(this), BinBlockID.AcidEmitters);
 			this.Managers.Add(new CarTypeInfoManager(this));
 			this.Managers.Add(new DBModelPartManager(this));
+			this.AddExperimental(new FEngFontManager(this), BinBlockID.FEngFont);
 			this.Managers.Add(new FNGroupManager(this));
 			this.Managers.Add(new GCareerRaceManager(this));
 			this.Managers.Add(new MaterialManager(this));
@@ -41,6 +44,42 @@ namespace Nikki.Support.Underground1
 			this.Managers.Add(new SunInfoManager(this));
 			this.Managers.Add(new TPKBlockManager(this));
 			this.Managers.Add(new TrackManager(this));
+			this.AddExperimental(new SolidBlockManager(this), BinBlockID.GeometryPack);
+			this.AddExperimental(new CollisionVolumeManager(this), BinBlockID.CollisionVolumes);
+			this.AddExperimental(new MagazineManager(this));
+			this.AddExperimental(new DifficultyInfoManager(this));
+			this.AddExperimental(new StyleRewardManager(this));
+			this.AddExperimental(new PerfUpgradeLevelManager(this));
+			this.AddExperimental(new PerfUpgradePackageManager(this));
+			this.AddExperimental(new StyleMomentManager(this));
+			this.AddExperimental(new SmokeableManager(this));
+			this.AddExperimental(new WideDecalManager(this));
+			this.AddExperimental(new CameraShakeManager(this));
+			this.AddExperimental(new SubtitleManager(this));
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="AcidEffect"/>.
+		/// </summary>
+		public AcidEffectManager AcidEffects
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(AcidEffectManager));
+				return manager == null ? null : manager as AcidEffectManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="AcidEmitter"/>.
+		/// </summary>
+		public AcidEmitterManager AcidEmitters
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(AcidEmitterManager));
+				return manager == null ? null : manager as AcidEmitterManager;
+			}
 		}
 
 		/// <summary>
@@ -64,6 +103,18 @@ namespace Nikki.Support.Underground1
 			{
 				var manager = this.GetManager(typeof(DBModelPartManager));
 				return manager == null ? null : manager as DBModelPartManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="FEngFont"/> (fonts).
+		/// </summary>
+		public FEngFontManager FEngFonts
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(FEngFontManager));
+				return manager == null ? null : manager as FEngFontManager;
 			}
 		}
 
@@ -164,11 +215,156 @@ namespace Nikki.Support.Underground1
 		}
 
 		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="SolidBlock"/> (solid lists, read only).
+		/// </summary>
+		public SolidBlockManager SolidBlocks
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(SolidBlockManager));
+				return manager == null ? null : manager as SolidBlockManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="CollisionVolume"/> (collision volumes, CV).
+		/// </summary>
+		public CollisionVolumeManager CollisionVolumes
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(CollisionVolumeManager));
+				return manager == null ? null : manager as CollisionVolumeManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="MagazineDatabase"/> (magazine covers).
+		/// </summary>
+		public MagazineManager Magazines
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(MagazineManager));
+				return manager == null ? null : manager as MagazineManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="DifficultyInfo"/> (difficulty info).
+		/// </summary>
+		public DifficultyInfoManager DifficultyInfos
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(DifficultyInfoManager));
+				return manager == null ? null : manager as DifficultyInfoManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="StyleReward"/> (style rewards).
+		/// </summary>
+		public StyleRewardManager StyleRewards
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(StyleRewardManager));
+				return manager == null ? null : manager as StyleRewardManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="PerfUpgradeLevel"/> (brand package counts of the performance upgrades).
+		/// </summary>
+		public PerfUpgradeLevelManager PerfUpgradeLevels
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(PerfUpgradeLevelManager));
+				return manager == null ? null : manager as PerfUpgradeLevelManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="PerfUpgradePackage"/> (brand packages of the performance upgrades).
+		/// </summary>
+		public PerfUpgradePackageManager PerfUpgradePackages
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(PerfUpgradePackageManager));
+				return manager == null ? null : manager as PerfUpgradePackageManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="StyleMoment"/> (style moments).
+		/// </summary>
+		public StyleMomentManager StyleMoments
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(StyleMomentManager));
+				return manager == null ? null : manager as StyleMomentManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="Smokeable"/> (smokeables).
+		/// </summary>
+		public SmokeableManager Smokeables
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(SmokeableManager));
+				return manager == null ? null : manager as SmokeableManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="CameraShake"/> (camera shakes).
+		/// </summary>
+		public CameraShakeManager CameraShakes
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(CameraShakeManager));
+				return manager == null ? null : manager as CameraShakeManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="Subtitle"/>.
+		/// </summary>
+		public SubtitleManager Subtitles
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(SubtitleManager));
+				return manager == null ? null : manager as SubtitleManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="WideDecal"/> (widebody decal slots).
+		/// </summary>
+		public WideDecalManager WideDecals
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(WideDecalManager));
+				return manager == null ? null : manager as WideDecalManager;
+			}
+		}
+
+		/// <summary>
 		/// Loads all data in the database using options passed.
 		/// </summary>
 		/// <param name="options"><see cref="Options"/> that are used to load data.</param>
 		public override void Load(Options options)
 		{
+			this.ReadFormat(options);
 			using var loader = new DatabaseLoader(options, this);
 			loader.Invoke();
 		}
@@ -181,7 +377,7 @@ namespace Nikki.Support.Underground1
 		{
 			using var saver = new DatabaseSaver(options, this);
 			saver.Invoke();
-            return null;
+            return this.WriteFormat(options, null);
         }
 
 		/// <summary>

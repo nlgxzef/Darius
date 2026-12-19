@@ -25,5 +25,18 @@
 			return $"DBModelParts: There are too many unique attribute tables ({size} bytes, the limit is {MaxAttributeTablesSize} bytes). " +
 				"Some parts may get saved incorrectly.";
 		}
+
+		/// <summary>
+		/// Joins two warnings into one.
+		/// </summary>
+		/// <param name="first">First warning, or null.</param>
+		/// <param name="second">Second warning, or null.</param>
+		/// <returns>Both warnings on separate lines, the one that is not null, or null.</returns>
+		public static string Combine(string first, string second)
+		{
+			if (first == null) return second;
+			if (second == null) return first;
+			return first + System.Environment.NewLine + second;
+		}
 	}
 }

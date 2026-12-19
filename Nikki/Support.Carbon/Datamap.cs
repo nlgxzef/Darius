@@ -53,6 +53,7 @@ namespace Nikki.Support.Carbon
 			this.Managers.Add(new CarTypeInfoManager(this));
 			this.Managers.Add(new CollisionManager(this));
 			this.Managers.Add(new DBModelPartManager(this));
+			this.AddExperimental(new FEngFontManager(this), BinBlockID.FEngFont);
 			this.Managers.Add(new FNGroupManager(this));
 			this.Managers.Add(new MaterialManager(this));
 			this.Managers.Add(new PresetRideManager(this));
@@ -62,11 +63,19 @@ namespace Nikki.Support.Carbon
 			this.Managers.Add(new STRBlockManager(this));
 			this.Managers.Add(new SunInfoManager(this));
 			this.Managers.Add(new AnimDirectoryManager(this));
+			this.AddExperimental(new IceSceneManager(this), BinBlockID.IceCameraPart0, BinBlockID.IceCameraPart1, BinBlockID.IceCameraPart2, BinBlockID.IceCameraPart3, BinBlockID.IceCameraPart4, BinBlockID.IceSettings);
 			this.Managers.Add(new TPKBlockManager(this));
 			this.Managers.Add(new TrackManager(this));
 			this.Managers.Add(new VectorVinylManager(this));
 			this.Managers.Add(new CarAlignmentManager(this));
 			this.Managers.Add(new VinylAlignmentManager(this));
+			this.AddExperimental(new EventSequenceManager(this), BinBlockID.EventSequence);
+			this.AddExperimental(new VolumeMapManager(this), BinBlockID.DDSTexture);
+			this.AddExperimental(new SoundStichManager(this), BinBlockID.SoundStichs);
+			this.AddExperimental(new PcaWeightsManager(this), BinBlockID.PCAWater0);
+			this.AddExperimental(new QuickSplineManager(this), BinBlockID.QuickSpline);
+			this.AddExperimental(new CubeMapManager(this), BinBlockID.ColorCube);
+			this.AddExperimental(new SolidBlockManager(this), BinBlockID.GeometryPack);
 		}
 
 		/// <summary>
@@ -102,6 +111,18 @@ namespace Nikki.Support.Carbon
 			{
 				var manager = this.GetManager(typeof(DBModelPartManager));
 				return manager == null ? null : manager as DBModelPartManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="FEngFont"/> (fonts).
+		/// </summary>
+		public FEngFontManager FEngFonts
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(FEngFontManager));
+				return manager == null ? null : manager as FEngFontManager;
 			}
 		}
 
@@ -190,6 +211,18 @@ namespace Nikki.Support.Carbon
 		}
 
 		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="IceScene"/>.
+		/// </summary>
+		public IceSceneManager IceScenes
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(IceSceneManager));
+				return manager == null ? null : manager as IceSceneManager;
+			}
+		}
+
+		/// <summary>
 		/// <see cref="Manager{T}"/> that manages <see cref="AnimDirectory"/>.
 		/// </summary>
 		public AnimDirectoryManager AnimDirectories
@@ -274,11 +307,96 @@ namespace Nikki.Support.Carbon
 		}
 
 		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="EventSequence"/> (CARP event sequences).
+		/// </summary>
+		public EventSequenceManager EventSequence
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(EventSequenceManager));
+				return manager == null ? null : manager as EventSequenceManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="VolumeMap"/> (the volume texture VOLUMEMAP_TEXTURE).
+		/// </summary>
+		public VolumeMapManager VolumeMaps
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(VolumeMapManager));
+				return manager == null ? null : manager as VolumeMapManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="Class.SoundStich"/> (sounds made of samples of the sound banks).
+		/// </summary>
+		public SoundStichManager SoundStichs
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(SoundStichManager));
+				return manager == null ? null : manager as SoundStichManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="Class.PcaWeights"/> (weights of textures animated by principal components).
+		/// </summary>
+		public PcaWeightsManager PcaWeights
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(PcaWeightsManager));
+				return manager == null ? null : manager as PcaWeightsManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="QuickSpline"/> (splines the garage's light streaks follow).
+		/// </summary>
+		public QuickSplineManager QuickSplines
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(QuickSplineManager));
+				return manager == null ? null : manager as QuickSplineManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="CubeMap"/> (the reflection cube maps of car glass).
+		/// </summary>
+		public CubeMapManager CubeMaps
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(CubeMapManager));
+				return manager == null ? null : manager as CubeMapManager;
+			}
+		}
+
+		/// <summary>
+		/// <see cref="Manager{T}"/> that manages <see cref="SolidBlock"/> (solid lists, read only).
+		/// </summary>
+		public SolidBlockManager SolidBlocks
+		{
+			get
+			{
+				var manager = this.GetManager(typeof(SolidBlockManager));
+				return manager == null ? null : manager as SolidBlockManager;
+			}
+		}
+
+		/// <summary>
 		/// Loads all data in the database using options passed.
 		/// </summary>
 		/// <param name="options"><see cref="Options"/> that are used to load data.</param>
 		public override void Load(Options options)
 		{
+			this.ReadFormat(options);
 			using var loader = new DatabaseLoader(options, this);
 			loader.Invoke();
 		}
@@ -290,7 +408,7 @@ namespace Nikki.Support.Carbon
 		public override string Save(Options options)
 		{
 			using var saver = new DatabaseSaver(options, this);
-			return saver.Invoke();
+			return this.WriteFormat(options, saver.Invoke());
 		}
 
 		/// <summary>

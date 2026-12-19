@@ -56,6 +56,12 @@ namespace Nikki.Support.Underground2.Framework
 		public override Type CollectionType => typeof(DBModelPart);
 
 		/// <summary>
+		/// Size in WORDs of all unique attribute tables of the last save; -1 if not saved yet.
+		/// Parts refer to them with a WORD, so above 65535 some parts may get saved incorrectly.
+		/// </summary>
+		public int _uniqueAttributesUsed = -1;
+
+		/// <summary>
 		/// Initializes new instance of <see cref="DBModelPartManager"/>.
 		/// </summary>
 		/// <param name="db"><see cref="Datamap"/> to which this manager belongs to.</param>
@@ -276,6 +282,8 @@ namespace Nikki.Support.Underground2.Framework
 			}
 
 			this.AttributeTablesSize = length;
+
+			this._uniqueAttributesUsed = length; // size of all tables in WORDs
 
 			// Return prepared dictionary
 			var dif = 0x10 - ((int)ms.Length + 0xC) % 0x10;
@@ -924,6 +932,20 @@ namespace Nikki.Support.Underground2.Framework
 			}
 
 			br.BaseStream.Position = position + size;
+		}
+
+		/// <summary>
+		/// Sizes and counts of the chunks inside DBCarParts as they would be saved now. Null if there are no models.
+		/// </summary>
+		public Shared.Framework.CarPartsChunkInfo GetChunkInfo()
+		{
+			if (this.Count == 0) return null;
+
+			using var ms = new MemoryStream();
+			using var bw = new BinaryWriter(ms);
+			this.Encode(bw);
+
+			return Shared.Framework.CarPartsChunkInfo.Read(ms.ToArray(), false, this._uniqueAttributesUsed, true);
 		}
 
 		/// <summary>

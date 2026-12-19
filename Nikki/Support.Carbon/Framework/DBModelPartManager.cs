@@ -65,15 +65,6 @@ namespace Nikki.Support.Carbon.Framework
 		public int _uniqueAttributesUsed = -1;
 
 		/// <summary>
-		/// Unique PartAttribute storage usage from the last save.
-		/// </summary>
-		[Category("Main")]
-		public string UniquePartsUsed
-		{
-			get => (this._uniqueAttributesUsed < 0) ? "" : "Unique PartAttributes stored: " + this._uniqueAttributesUsed + "/65535 (" + (int)((this._uniqueAttributesUsed / 655.35) * 100) / 100.0 + "%) ";
-		}
-
-		/// <summary>
 		/// Initializes new instance of <see cref="DBModelPartManager"/>.
 		/// </summary>
 		/// <param name="db"><see cref="Datamap"/> to which this manager belongs to.</param>
@@ -984,6 +975,20 @@ namespace Nikki.Support.Carbon.Framework
 
 			this.ApplyBuild();
 			br.BaseStream.Position = position + size;
+		}
+
+		/// <summary>
+		/// Sizes and counts of the chunks inside DBCarParts as they would be saved now. Null if there are no models.
+		/// </summary>
+		public Shared.Framework.CarPartsChunkInfo GetChunkInfo()
+		{
+			if (this.Count == 0) return null;
+
+			using var ms = new MemoryStream();
+			using var bw = new BinaryWriter(ms);
+			this.Encode(bw);
+
+			return Shared.Framework.CarPartsChunkInfo.Read(ms.ToArray(), false, this._uniqueAttributesUsed, true);
 		}
 
 		/// <summary>

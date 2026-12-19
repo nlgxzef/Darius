@@ -31,7 +31,7 @@ namespace Nikki.Support.MostWanted.Class
         /// Actual data of this <see cref="FNGroup"/>.
         /// </summary>
         [Browsable(false)]
-        public byte[] Data => this._data;
+        public override byte[] Data => this._data;
 
         /// <summary>
         /// Game to which the class belongs to.

@@ -6,6 +6,8 @@ using Nikki.Utils;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using Nikki.Support.Shared.Framework;
 
 
 
@@ -25,6 +27,9 @@ namespace Nikki.Support.MostWanted.Framework
 		private Block cartypeinfos;
 		private Block collisions;
 		private Block dbmodelparts;
+		private Block fengfonts;
+		private Block iceshakes;
+		private Block soundstichs;
 		private Block fngroups;
 		private Block materials;
 		private Block presetrides;
@@ -32,8 +37,11 @@ namespace Nikki.Support.MostWanted.Framework
 		private Block strblocks;
 		private Block suninfos;
 		private Block animdirectory;
+		private Block icescenes;
 		private Block tpkblocks;
 		private Block tracks;
+		private Block solidblocks;
+		private readonly Dictionary<BinBlockID, Block> tables = new Dictionary<BinBlockID, Block>();
 
 		public DatabaseLoader(Options options, Datamap db)
 		{
@@ -48,11 +56,16 @@ namespace Nikki.Support.MostWanted.Framework
 			this.dbmodelparts = new Block(BinBlockID.DBCarParts);
 			this.suninfos = new Block(BinBlockID.SunInfos);
 			this.animdirectory = new Block(BinBlockID.AnimDirectory);
+			this.icescenes = new Block(BinBlockID.IceCameraPart0);
 			this.tracks = new Block(BinBlockID.Tracks);
+			this.fengfonts = new Block(BinBlockID.FEngFont);
+			this.iceshakes = new Block(BinBlockID.ICECameras);
+			this.soundstichs = new Block(BinBlockID.SoundStichs);
 			this.fngroups = new Block(BinBlockID.FEngFiles);
 			this.strblocks = new Block(BinBlockID.STRBlocks);
 			this.slottypes = new Block(BinBlockID.SlotTypes);
 			this.caranimations = new Block(BinBlockID.CarInfoAnimHookup);
+			this.solidblocks = new Block(BinBlockID.GeometryPack);
 		}
 
 		public void Invoke()
@@ -110,6 +123,7 @@ namespace Nikki.Support.MostWanted.Framework
 
 		public void Disassemble(BinaryReader br)
 		{
+			foreach (var table in this._db.Managers.OfType<ITableChunk>()) this.tables[table.ChunkID] = new Block(table.ChunkID);
 			this.ReadBlockOffsets(br);
 
 			this._db.STRBlocks.Disassemble(br, this.strblocks);
@@ -119,12 +133,18 @@ namespace Nikki.Support.MostWanted.Framework
 			this._db.DBModelParts.Disassemble(br, this.dbmodelparts);
 			this._db.SunInfos.Disassemble(br, this.suninfos);
 			this._db.AnimDirectories.Disassemble(br, this.animdirectory);
+			this._db.IceScenes?.Disassemble(br, this.icescenes);
 			this._db.Tracks.Disassemble(br, this.tracks);
 			this._db.Collisions.Disassemble(br, this.collisions);
 			this._db.PresetRides.Disassemble(br, this.presetrides);
+			this._db.FEngFonts?.Disassemble(br, this.fengfonts);
+			this._db.IceShakes?.Disassemble(br, this.iceshakes);
+			this._db.SoundStichs?.Disassemble(br, this.soundstichs);
 			this._db.FNGroups.Disassemble(br, this.fngroups);
 			this._db.SlotTypes.Disassemble(br, this.slottypes);
 			this._db.SlotOverrides.Disassemble(br, this.slottypes);
+			this._db.SolidBlocks?.Disassemble(br, this.solidblocks);
+			foreach (var table in this._db.Managers.OfType<ITableChunk>()) table.Read(br, this.tables[table.ChunkID]);
 			this.ProcessCarAnimations(br);
 		}
 
@@ -160,7 +180,7 @@ namespace Nikki.Support.MostWanted.Framework
 				}
 				#endif
 
-				switch (id)
+				switch (this._db.IsUnhandled(id) ? Nikki.Reflection.Abstract.FileBase.UnhandledChunk : id) // chunks of experimental managers left out are kept as they are
 				{
 					case BinBlockID.FX:
 						throw new NotSupportedException("FX Effects files are not supported");
@@ -216,6 +236,13 @@ namespace Nikki.Support.MostWanted.Framework
 						this.animdirectory.Offsets.Add(off);
 						goto default;
 
+					case BinBlockID.IceCameraPart0:
+					case BinBlockID.IceCameraPart1:
+					case BinBlockID.IceCameraPart2:
+					case BinBlockID.IceCameraPart3:
+						this.icescenes.Offsets.Add(off);
+						goto default;
+
 					case BinBlockID.SunInfos:
 						this.suninfos.Offsets.Add(off);
 						goto default;
@@ -226,6 +253,18 @@ namespace Nikki.Support.MostWanted.Framework
 
 					case BinBlockID.STRBlocks:
 						this.strblocks.Offsets.Add(off);
+						goto default;
+
+					case BinBlockID.FEngFont:
+						this.fengfonts.Offsets.Add(off);
+						goto default;
+
+					case BinBlockID.ICECameras:
+						this.iceshakes.Offsets.Add(off);
+						goto default;
+
+					case BinBlockID.SoundStichs:
+						this.soundstichs.Offsets.Add(off);
 						goto default;
 
 					case BinBlockID.FEngFiles:
@@ -241,7 +280,12 @@ namespace Nikki.Support.MostWanted.Framework
 						this.caranimations.Offsets.Add(off);
 						goto default;
 
+					case BinBlockID.GeometryPack:
+						this.solidblocks.Offsets.Add(off);
+						goto default;
+
 					default:
+						if (this.tables.TryGetValue(id, out var table)) table.Offsets.Add(off);
 						br.BaseStream.Position += size;
 						break;
 

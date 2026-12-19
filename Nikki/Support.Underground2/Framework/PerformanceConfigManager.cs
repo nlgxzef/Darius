@@ -47,7 +47,8 @@ namespace Nikki.Support.Underground2.Framework
 			RollOver = 3,
 
 			/// <summary>
-			/// Nothing: the tables are saved as they are, in their order, like Binarius before v2.12.
+			/// Nothing: only the tables there are get saved, in car order. The game gives tables to cars by position,
+			/// so a table can't be added while a car before its own has none.
 			/// </summary>
 			Ignore = 4,
 		}
@@ -58,13 +59,13 @@ namespace Nikki.Support.Underground2.Framework
 		public const string DefaultCar = "FOCUS";
 
 		/// <summary>
-		/// What cars without a table of their own get when the chunk is saved. Random car by default.
+		/// What cars without a table of their own get when the chunk is saved. Ignore by default.
 		/// </summary>
-		public static MissingTableMode MissingTables { get; set; } = MissingTableMode.RandomCar;
+		public static MissingTableMode MissingTables { get; set; } = MissingTableMode.Ignore;
 
 		/// <summary>
 		/// What cars without a table of their own get when this manager's file is saved, in place of
-		/// <see cref="MissingTables"/>; null to use that. Set by an endscript, it lasts as long as the file stays loaded.
+		/// <see cref="MissingTables"/>; null to use that. It lasts as long as the file stays loaded.
 		/// </summary>
 		public MissingTableMode? SessionMissingTables { get; set; }
 
@@ -216,17 +217,13 @@ namespace Nikki.Support.Underground2.Framework
 
 			// Put the tables in the order they are saved in, which is how loading the saved file lists them
 			// (tables without a car stay after them)
-			for (int i = 0; i < tables.Count; ++i)
-			{
-				int at = this.IndexOf(tables[i]);
-				if (at != i) this.Switch(i, at);
-			}
+			this.PutInOrder(tables);
 
 			var warnings = new List<string>();
 			var orphans = this.Where(t => !used.Contains(t)).Select(t => t.CollectionName).ToList();
 
 			if (orphans.Count > 0)
-				warnings.Add($"PerformanceConfigs: no CarTypeInfo named {String.Join(", ", orphans)}, so these tables were not saved.");
+				warnings.Add($"PerformanceConfigs: no CarTypeInfo named {Shorten(orphans)}, so these tables were not saved.");
 
 			if (copied.Count > 0)
 			{
@@ -237,7 +234,7 @@ namespace Nikki.Support.Underground2.Framework
 					_ => "a random racer car's",
 				};
 
-				warnings.Add($"PerformanceConfigs: cars without a table got a copy of {how}: {String.Join(", ", copied)}.");
+				warnings.Add($"PerformanceConfigs: cars without a table got a copy of {how}: {Shorten(copied)}.");
 			}
 
 			if (stock.Count > 0)
@@ -249,7 +246,7 @@ namespace Nikki.Support.Underground2.Framework
 					_ => "as no racer car has setups to copy",
 				};
 
-				warnings.Add($"PerformanceConfigs: {String.Join(", ", stock)} had no table and got a single stock setup, {why}.");
+				warnings.Add($"PerformanceConfigs: {Shorten(stock)} had no table and got a single stock setup, {why}.");
 			}
 
 			if (warnings.Count > 0) this.LastWarning = String.Join(Environment.NewLine, warnings);
@@ -257,16 +254,61 @@ namespace Nikki.Support.Underground2.Framework
 			this.Write(bw, tables, pairs, curves);
 		}
 
-		// The tables as they are, in their order: none is added, moved or dropped
+		// Only the tables there are, in car order, then the ones without a car: none is added or dropped. The game
+		// gives them to cars by position, so a car without a table moves the ones after it to the wrong cars
 		private void AssembleAsIs(BinaryWriter bw, CarTypeInfoManager cars, List<PhysicsExtrema> pairs, ClassAccelerationCurveManager curves)
 		{
-			var tables = this.ToList();
-			var missing = cars.Where(c => this.FindTable(c.CollectionName) is null).Select(c => c.CollectionName).ToList();
+			var tables = cars.Select(c => this.FindTable(c.CollectionName)).Where(t => t != null).Distinct().ToList();
+			tables.AddRange(this.Except(tables).ToList());
+			this.PutInOrder(tables);
 
-			if (missing.Count > 0)
-				this.LastWarning = $"PerformanceConfigs: {String.Join(", ", missing)} had no table and were left without one, as set; the tables were saved as they are.";
+			var shifted = Enumerable.Range(0, Math.Min(tables.Count, cars.Count))
+				.Where(i => !String.Equals(tables[i].CollectionName, cars[i].CollectionName, StringComparison.OrdinalIgnoreCase))
+				.Select(i => $"{tables[i].CollectionName}'s to {cars[i].CollectionName}").ToList();
+
+			if (shifted.Count > 0)
+			{
+				var missing = cars.Take(tables.Count).Select(c => c.CollectionName).Where(c => this.FindTable(c) is null).ToList();
+
+				this.LastWarning = $"PerformanceConfigs: {Shorten(missing)} had no table and stayed without one, as set to Ignore. The game " +
+					$"gives tables to cars by position, so these go to the wrong cars: {Shorten(shifted)}.";
+			}
 
 			this.Write(bw, tables, pairs, curves);
+		}
+
+		private void PutInOrder(List<PerformanceConfig> tables)
+		{
+			for (int i = 0; i < tables.Count; ++i)
+			{
+				int at = this.IndexOf(tables[i]);
+				if (at != i) this.Switch(i, at);
+			}
+		}
+
+		private static string Shorten(List<string> names)
+		{
+			const int max = 5;
+			return String.Join(", ", names.Take(max)) + (names.Count > max ? $" and {names.Count - max} more" : String.Empty);
+		}
+
+		// While missing tables are ignored nothing fills the gap a table would leave before it
+		private void SequenceCheck(string cname)
+		{
+			if ((this.SessionMissingTables ?? MissingTables) != MissingTableMode.Ignore) return;
+			if (this.Database is not Datamap db || db.CarTypeInfos is null) return;
+
+			var cars = db.CarTypeInfos.Select(c => c.CollectionName).ToList();
+			var index = cars.FindIndex(c => String.Equals(c, cname, StringComparison.OrdinalIgnoreCase));
+			if (index == -1) return;
+
+			var missing = cars.Take(index).Where(c => this.FindTable(c) is null).ToList();
+			if (missing.Count == 0) return;
+
+			throw new InvalidOperationException($"It is not possible to add a non-sequential PerformanceConfig: {cname} comes after " +
+				$"{Shorten(missing)} in CarTypeInfos, which have none. The game gives tables to cars by position, so it would go to " +
+				$"{missing[0]}. Add a PerformanceConfig for the cars before {cname} first, or set Cars without PerformanceConfigs to " +
+				"something other than Ignore.");
 		}
 
 		private void Write(BinaryWriter bw, List<PerformanceConfig> tables, List<PhysicsExtrema> pairs, ClassAccelerationCurveManager curves)
@@ -430,6 +472,8 @@ namespace Nikki.Support.Underground2.Framework
 			{
 				throw new CollectionExistenceException(cname);
 			}
+
+			this.SequenceCheck(cname);
 		}
 
 		/// <summary>
@@ -473,6 +517,7 @@ namespace Nikki.Support.Underground2.Framework
 
 			if (index == -1)
 			{
+				this.SequenceCheck(collection.CollectionName);
 				collection.Manager = this;
 				this.Add(collection);
 			}
